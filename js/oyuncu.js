@@ -103,28 +103,41 @@
     // Bekleyen saldırı tuşu (A+B için iki kare) varken dönme: geri saldırısı yönünü korur
     if (this.inis > 0 || this.bekleyen) { this.vx = 0; this.vz = 0; return; }
 
-    if (tus === "ab") { if (!this.saldir("ozel")) ses("blok"); return; }
+    if (tus === "ab" && !this.tasinan) { if (!this.saldir("ozel")) ses("blok"); return; }
     if (tus) {
+      var Es = window.Esyalar;
+      // Taşırken: her saldırı tuşu fırlatır
+      if (this.tasinan) { this.saldir("agirAt"); return; }
+      // A: önde alınacak bir şey varsa ve önünde rakip yoksa al
+      if (tus === "a" && Es && this.durum !== "kos" && !geri) {
+        var al = Es.yakindaki(this, false);
+        if (al && this.silah && (Es.SILAH[al.tip] || al instanceof Es.Nesne)) al = null;
+        if (al && !this.onundeRakip()) { this.alHedef = al; this.saldir("al"); return; }
+      }
       if (this.durum === "kos") this.saldir(tus === "a" ? "kosuOmuz" : "kosuTekme");
       else if (geri) this.saldir(tus === "a" ? "arkaDirsek" : "arkaTekme");
+      else if (this.silah) this.saldir(tus === "a" ? Es.SILAH[this.silah.tip].hamle[0] : "at");
       else this.saldir(tus === "a" ? "yumruk1" : "tekme1");
       return;
     }
-    if (d.ziplaBas) {
+    if (d.ziplaBas && !this.tasinan) {
       this.ziplaKos = this.durum === "kos";
       this.durumAyarla("zipla", "ziplaHazir", 0.07); this.ziplaHazir = 0.07; this.vx = 0; this.vz = 0;
       return;
     }
 
-    this.vx = yatay * (kos ? 128 : 70); this.vz = dikey * 44;
+    if (this.tasinan) kos = false;
+    var hizK = this.tasinan ? 0.65 : 1;
+    this.vx = yatay * (kos ? 128 : 70) * hizK; this.vz = dikey * 44 * hizK;
     if (yatay) this.yon = yatay;
+    var dur = this.tasinan ? "tasiDur" : "durus";
     if (this.vx || this.vz) {
-      var yeni = kos ? "kos" : "yuru";
-      if (this.durum !== yeni) this.durumAyarla(yeni, yeni === "kos" ? "kos" : "yuru", yeni === "kos" ? 0.4 : 0.56);
-    } else if (this.durum !== "bekle" || this.anim !== "durus") this.durumAyarla("bekle", "durus", 1.6);
+      var yeni = kos ? "kos" : "yuru", an = kos ? "kos" : this.tasinan ? "tasiYuru" : "yuru";
+      if (this.durum !== yeni || this.anim !== an) this.durumAyarla(yeni, an, yeni === "kos" ? 0.4 : 0.56 / hizK);
+    } else if (this.durum !== "bekle" || this.anim !== dur) this.durumAyarla("bekle", dur, 1.6);
 
-    // Sersemlemiş rakibe doğru yürüyünce yakala
-    if (this.durum === "yuru" && yatay) {
+    // Sersemlemiş rakibe doğru yürüyünce yakala (elde bir şey yokken)
+    if (this.durum === "yuru" && yatay && !this.tasinan) {
       var ben = this;
       var hedef = D.varliklar.filter(function (e) {
         var dx = (e.x - ben.x) * ben.yon;
@@ -132,6 +145,15 @@
       })[0];
       if (hedef) this.tut(hedef);
     }
+  };
+
+  // Önünde yakın, ayakta bir rakip var mı (varsa A almak yerine vurur)
+  O.onundeRakip = function () {
+    var ben = this;
+    return D.varliklar.some(function (e) {
+      var dx = (e.x - ben.x) * ben.yon;
+      return e.takim === "dusman" && !e.yerde() && e.durum !== "dus" && dx > -4 && dx < 34 && Math.abs(e.z - ben.z) < 9;
+    });
   };
 
   // Vuruş donması sırasında basılan tuşlar kaybolmasın: sonraki adımda işlenir

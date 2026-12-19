@@ -27,6 +27,23 @@
     diz: { anim: "diz", sure: 0.3, tutma: true, etki: 0.12, hasar: 6, ses: "vur" },
     firlat: { anim: "firlat", sure: 0.5, tutma: true, etki: 0.26, hasar: 10, savurSes: "firlat" },
 
+    // ---- Silah, alma, fırlatma (js/esyalar.js) ----
+    sSopa: { anim: "sopa1", sure: 0.4, aktif: [0.14, 0.24], menzil: 40, hasar: 9, sersem: 0.45, itme: 18, ileri: 10, iptal: 0.24, zincir: { a: "sSopa2" }, ses: "agir", silahli: true },
+    sSopa2: { anim: "sopa2", sure: 0.46, aktif: [0.14, 0.25], menzil: 40, hasar: 11, dusur: 1.1, ileri: 12, ses: "agir", agir: true, silahli: true },
+    sBoru: { anim: "sopa1", sure: 0.46, aktif: [0.17, 0.27], menzil: 41, hasar: 11, sersem: 0.5, itme: 18, ileri: 8, iptal: 0.28, zincir: { a: "sBoru2" }, ses: "agir", silahli: true },
+    sBoru2: { anim: "sopa2", sure: 0.52, aktif: [0.17, 0.28], menzil: 41, hasar: 13, dusur: 1.2, ileri: 10, ses: "agir", agir: true, silahli: true },
+    sZincir: { anim: "zincir1", sure: 0.44, aktif: [0.16, 0.28], menzil: 50, hasar: 8, sersem: 0.45, itme: 16, iptal: 0.28, zincir: { a: "sZincir2" }, ses: "vur", silahli: true },
+    sZincir2: { anim: "sopa2", sure: 0.48, aktif: [0.15, 0.27], menzil: 50, hasar: 9, dusur: 1, ses: "agir", agir: true, silahli: true },
+    sBicak: { anim: "yumruk1", sure: 0.28, aktif: [0.07, 0.14], menzil: 31, hasar: 7, sersem: 0.4, itme: 10, ileri: 26, iptal: 0.13, zincir: { a: "sBicak2" }, ses: "vur", silahli: true },
+    sBicak2: { anim: "yumruk2", sure: 0.32, aktif: [0.07, 0.15], menzil: 31, hasar: 9, dusur: 1, ileri: 26, ses: "agir", silahli: true },
+    al: { anim: "egil", sure: 0.26, etki: 0.13, al: true },
+    at: { anim: "atis", sure: 0.38, etki: 0.14, at: true },
+    agirAt: { anim: "agirAt", sure: 0.42, etki: 0.16, at: true },
+    dSopa: { anim: "sopa1", sure: 0.66, aktif: [0.3, 0.4], menzil: 38, hasar: 9, dusur: 1, ses: "agir", agir: true, silahli: true },
+    dZincir: { anim: "zincir1", sure: 0.66, aktif: [0.3, 0.42], menzil: 48, hasar: 7, sersem: 0.45, itme: 20, ses: "vur", silahli: true },
+    dBicak: { anim: "yumruk1", sure: 0.44, aktif: [0.2, 0.27], menzil: 29, hasar: 7, sersem: 0.4, itme: 14, ileri: 16, ses: "vur", silahli: true },
+    dAt: { anim: "atis", sure: 0.6, etki: 0.32, at: true },
+
     // ---- Düşman ----
     dYumruk: { anim: "yumruk1", sure: 0.44, aktif: [0.2, 0.27], menzil: 25, hasar: 4, sersem: 0.34, itme: 22, ileri: 14, ses: "vur" },
     dYumruk2: { anim: "yumruk2", sure: 0.46, aktif: [0.2, 0.28], menzil: 26, hasar: 5, sersem: 0.36, itme: 24, ileri: 18, ses: "vur" },
@@ -136,6 +153,12 @@
     else if (this.y === 0) this.vx -= this.vx * Math.min(1, dt * 12);
     var basla = h.hava ? 0.02 : h.aktif ? h.aktif[0] : h.etki;
     if (!this.sesCaldi && t >= basla - 0.04) { this.sesCaldi = true; ses(h.savurSes || "savur"); }
+    // Alma ve fırlatma: etki anında Esyalar çalışır
+    if (h.al || h.at) {
+      if (!this.etkiOldu && t >= h.etki) { this.etkiOldu = true; if (h.al) Esyalar.al(this, this.alHedef); else Esyalar.at(this); this.alHedef = null; }
+      if (t >= h.sure) this.durumAyarla("bekle", "durus");
+      return;
+    }
     if (h.tutma) {
       this.kilitle();
       if (!this.etkiOldu && t >= h.etki) { this.etkiOldu = true; this.tutmaEtki(h); }
@@ -158,6 +181,7 @@
 
   // ---- Yakalama ----
   S.tut = function (hedef) {
+    if (window.Esyalar) { Esyalar.dusur(hedef); }
     this.tutulan = hedef; hedef.tutan = this; this.tutT = 0; this.dizSay = 0;
     this.durumAyarla("tut", "tutus"); this.vx = 0;
     if (hedef.tutulan) hedef.birak(true);
@@ -243,6 +267,7 @@
     if (h.hasar >= 7) D.kanDamla(x, this.z, y, yonV, h.hasar >= 10 ? 3 : 2);
     else if (Math.random() < 0.12) D.kanDamla(x, this.z, y, yonV, 1);
     if (agir) D.sars(2, 0.12);
+    if (this.tasinan && window.Esyalar) { var sl = this.silah; this.silah = null; Esyalar.dusur(this); this.silah = sl; }
     if (this.tutulan) this.birak(false);
     if (this.tutan) { var t = this.tutan; t.tutulan = null; this.tutan = null; t.durumAyarla("bekle", "durus"); }
     if (this.can <= 0) { this.dus(yonV, Math.max(1.1, h.dusur || 1)); return "ko"; }
@@ -256,6 +281,7 @@
 
   S.dus = function (yonV, guc) {
     if (this.tutulan) this.birak(false);
+    if (window.Esyalar) Esyalar.dusur(this);
     this.durumAyarla("dus", "dus");
     this.vy = 120 + 40 * guc; this.vx = yonV * 62 * guc; this.yon = -yonV;
     this.y = Math.max(this.y, 1); this.kombo = 0; this.sekti = false;
@@ -279,6 +305,7 @@
     if (this.durum === "olu" && this.t > 0.4 && Math.floor(this.t * 14) % 2) return;
     var p = I.poz(this.anim, this.animT, this.animSure);
     this.sonNokta = I.ciz(c, D.ex(this.x), D.ey(this.z, this.y), this.yon, p, this.gor, { beyaz: this.beyaz > 0 });
+    if ((this.silah || this.tasinan) && window.Esyalar) Esyalar.eldeCiz(c, this, this.sonNokta);
   };
   S.golgeCiz = function (c) { if (!this.yok) D.golge(c, this.x, this.z, this.y, this.gen * (this.olcek || 1) * 1.2); };
 
@@ -298,7 +325,9 @@
         var yonV = h.etraf ? (t.x >= s.x ? 1 : -1) : h.arka ? -s.yon : s.yon;
         var r = t.hasarAl(s, h, yonV);
         if (r && s.vurdu) s.vurdu(t, h, r);
+        if (r && h.silahli && window.Esyalar) Esyalar.silahVurdu(s);
       });
+      if (s.takim === "oyuncu" && window.Esyalar) Esyalar.nesneVur(s, h);
     },
     // Yer sarsıntısı: yerdeki rakipleri devirir
     dalga: function (s, h) {
@@ -313,7 +342,7 @@
     },
     // Derinliğe göre sıralı çizim
     ciz: function (c) {
-      var l = D.varliklar.slice().sort(function (a, b) { return (a.z - (a.durum === "tutuldu" ? 0.1 : 0)) - (b.z - (b.durum === "tutuldu" ? 0.1 : 0)); });
+      var l = D.varliklar.concat(D.nesneler, D.esyalar, D.mermiler).sort(function (a, b) { return (a.z - (a.durum === "tutuldu" ? 0.1 : 0)) - (b.z - (b.durum === "tutuldu" ? 0.1 : 0)); });
       l.forEach(function (v) { v.golgeCiz(c); });
       l.forEach(function (v) { v.ciz(c); });
     }

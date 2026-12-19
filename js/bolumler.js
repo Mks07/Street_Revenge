@@ -15,11 +15,18 @@
       ],
       dalgalar: [
         { kx: 170, d: [["rat", 1, 18, 0], ["rat", -1, 42, 0.8]] },
-        { kx: 560, d: [["rat", 1, 12, 0], ["spike", 1, 46, 0.9], ["rat", -1, 30, 2.4]] },
-        { kx: 980, d: [["brick", 1, 30, 0], ["rat", -1, 14, 0.6], ["rat", 1, 50, 3]] },
-        { kx: 1420, d: [["spike", 1, 18, 0], ["spike", -1, 46, 0.5], ["rat", 1, 34, 2.2], ["brick", -1, 26, 4]] },
+        { kx: 560, d: [["rat", 1, 12, 0, "bicak"], ["spike", 1, 46, 0.9], ["rat", -1, 30, 2.4]] },
+        { kx: 980, d: [["brick", 1, 30, 0, "boru"], ["rat", -1, 14, 0.6], ["rat", 1, 50, 3]] },
+        { kx: 1420, d: [["spike", 1, 18, 0], ["spike", -1, 46, 0.5, "zincir"], ["rat", 1, 34, 2.2], ["brick", -1, 26, 4]] },
         { kx: 2176, patron: "bruno", d: [["bruno", 1, 30, 0.4], ["rat", -1, 16, 1.2]] }
       ],
+      // Kırılabilir nesneler [tür, x, z, içerik] ve yerdeki eşyalar [tür, x, z]
+      nesneler: [
+        ["cop", 150, 4, "burger"], ["kasa", 420, 6, "sopa"], ["kutu", 520, 3, "para"], ["varil", 760, 5], ["cop", 905, 3, "tavuk"],
+        ["kasa", 1250, 8, "bicak"], ["kutu", 1335, 4, "para"], ["telefon", 1560, 1], ["cop", 1700, 3, "burger"], ["kasa", 2050, 6, "tavuk"],
+        ["varil", 2290, 4], ["varil", 2500, 7, "tavuk"]
+      ],
+      esyalar: [["sopa", 1120, 40]],
       ofkeYardim: [["rat", 1, 12], ["rat", -1, 48]]
     }
   ];
@@ -35,7 +42,7 @@
 
   Bolum.prototype.dogur = function (s) {
     var x = s[1] > 0 ? D.kam.x + W + 24 : D.kam.x - 24;
-    var e = new Dusman(s[0], x, s[2]);
+    var e = new Dusman(s[0], x, s[2], s[4]);
     D.varliklar.push(e);
     if (e.T.patron) { this.patron = e; if (window.Ses) Ses.cal("patron"); this.patronYazi = 2.4; }
     return e;

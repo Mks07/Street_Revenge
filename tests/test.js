@@ -12,7 +12,7 @@
   function oyunaGir(dalgasiz) {
     temiz();
     Oyun.yeniOyun(); Oyun.gec("oyna");
-    if (dalgasiz) { Oyun.bolum.dalga = 99; D.kam.kilit = 0; }
+    if (dalgasiz) { Oyun.bolum.dalga = 99; D.kam.kilit = 0; D.nesneler = []; D.esyalar = []; }
     return Oyun.oyuncular[0];
   }
   function pasifDusman(tip, x, z) {
@@ -102,13 +102,56 @@
     for (i = 0; i < 12; i++) { bas("a"); }
     ok(p.durum !== "tutuldu", "art arda basınca kurtulur", p.durum);
 
+    // ---- 5. aşama: silahlar, kırılan nesneler, fırlatma ----
+    var Es = Esyalar;
+    p = oyunaGir(true); Es.birak("sopa", p.x + 8, p.z);
+    bas("a"); ilerle(20);
+    ok(p.silah && p.silah.tip === "sopa" && !D.esyalar.length, "A ile yerdeki sopayı alır", p.silah && p.silah.tip);
+    e = pasifDusman("rat", p.x + 34, p.z); var day0 = p.silah.dayanik;
+    bas("a"); ilerle(30);
+    ok(e.can < e.canMaks && p.silah.dayanik === day0 - 1, "sopa uzaktan vurur, dayanıklılık azalır", "can " + e.can + " dayanik " + p.silah.dayanik);
+    p.silah.dayanik = 1; e.durumAyarla("bekle", "durus"); e.dokunulmaz = 0; e.x = p.x + 34; e.can = e.canMaks;
+    bas("a"); ilerle(30);
+    ok(!p.silah, "dayanıklılık bitince silah kırılır");
+    p = oyunaGir(true); p.silah = { tip: "bicak", dayanik: 6 }; e = pasifDusman("rat", p.x + 110, p.z);
+    bas("b"); ilerle(10); var mermiVar = D.mermiler.length > 0; ilerle(40);
+    ok(mermiVar && !p.silah, "B ile silahı fırlatır");
+    ok(e.durum === "dus" || e.durum === "yerde", "fırlatılan bıçak düşürür", e.durum);
+    ok(D.esyalar.some(function (x) { return x.tip === "bicak"; }), "bıçak yere düşer, yeniden alınabilir");
+    p = oyunaGir(true); D.nesneler.push(new Es.Nesne("kutu", p.x + 20, p.z, "para"));
+    bas("a"); ilerle(20);
+    ok(!D.nesneler.length && D.esyalar.some(function (x) { return x.tip === "para"; }), "kutu kırılır, içinden para çıkar");
+    var puan0 = p.puan; ilerle(40);
+    var para = D.esyalar.filter(function (x) { return x.tip === "para"; })[0]; p.x = para.x - 6; p.z = para.z; p.yon = 1;
+    bas("a"); ilerle(20);
+    ok(p.puan >= puan0 + 2000, "para puan verir", p.puan - puan0);
+    p = oyunaGir(true); p.can = 20; Es.birak("tavuk", p.x + 8, p.z);
+    bas("a"); ilerle(20);
+    ok(p.can === 60, "tavuk can verir", p.can);
+    p = oyunaGir(true); D.nesneler.push(new Es.Nesne("kasa", p.x + 14, p.z, "burger"));
+    bas("a"); ilerle(20);
+    ok(p.tasinan && p.tasinan.tip === "kasa", "kasayı kaldırır");
+    var x1 = p.x; G.ayarla(0, "sag", true); ilerle(30); G.ayarla(0, "sag", false); ilerle(1);
+    ok(p.x - x1 < 30 && p.anim === "tasiDur", "taşırken yavaş yürür", Math.round(p.x - x1));
+    e = pasifDusman("rat", p.x + 90, p.z);
+    bas("a"); ilerle(60);
+    ok(!p.tasinan && (e.durum === "dus" || e.durum === "yerde"), "fırlatılan kasa düşmanı devirir", e.durum);
+    ok(D.esyalar.some(function (x) { return x.tip === "burger"; }), "kasa kırılınca içindeki düşer");
+    p = oyunaGir(true); e = pasifDusman("brick", p.x + 60, p.z); e.silah = { tip: "boru", dayanik: 10 };
+    e.dus(1, 1); ilerle(5);
+    ok(!e.silah && D.esyalar.some(function (x) { return x.tip === "boru"; }), "düşen düşman silahını düşürür");
+    p = oyunaGir(true); p.can = p.canMaks = 9999; Es.birak("zincir", p.x + 120, 50);
+    e = new Dusman("rat", p.x + 160, 50); e.niyet = "cevre"; e.karar = 0; D.varliklar.push(e);
+    for (i = 0; i < 900 && !e.silah; i++) ilerle(1);
+    ok(e.silah && e.silah.tip === "zincir", "düşman yerdeki silahı alır", Math.round(i / 60) + " sn");
+
     // Yapay zekâ: aynı anda en çok 2 saldıran
     p = oyunaGir(true); p.can = p.canMaks = 9999;
     ["rat", "rat", "spike", "brick", "rat"].forEach(function (t, k) { var d = new Dusman(t, D.kam.x + (k % 2 ? 360 : 30), 10 + k * 10); D.varliklar.push(d); });
     var enCok = 0, iki = { sag: 0, sol: 0 };
     for (i = 0; i < 1200; i++) {
       ilerle(1);
-      var s = D.varliklar.filter(function (v) { return v.takim === "dusman" && (v.niyet === "saldir" || v.durum === "saldiri"); }).length;
+      var s = D.varliklar.filter(function (v) { return v.takim === "dusman" && (v.niyet === "saldir" || (v.durum === "saldiri" && !v.hareket.al)); }).length;
       enCok = Math.max(enCok, s);
       if (i >= 600) { var sg = 0, sl = 0; D.varliklar.forEach(function (v) { if (v.takim === "dusman") { if (v.x > p.x) sg++; else sl++; } }); if (sg && sl) { iki.sag++; iki.sol++; } }
     }
@@ -182,6 +225,23 @@
     },
     temiz: function () {
       oyunaGir(true); Oyun.bolum.bitti = true; ilerle(200); ilerle(120);
+    },
+    silah: function () {
+      var p = oyunaGir(false); p.can = 9999; D.kam.kilit = 330; D.kam.x = 330; p.x = 470; p.z = 30;
+      p.silah = { tip: "sopa", dayanik: 5 };
+      var a = new Dusman("rat", 520, 30, "bicak"); a.niyet = "cevre"; D.varliklar.push(a);
+      var b = new Dusman("brick", 400, 44, "boru"); b.niyet = "cevre"; D.varliklar.push(b);
+      var z = new Dusman("spike", 620, 14, "zincir"); z.niyet = "cevre"; D.varliklar.push(z);
+      Esyalar.birak("tavuk", 560, 52); Esyalar.birak("bicak", 380, 20);
+      ilerle(30); bas("a"); ilerle(9);
+    },
+    tasi: function () {
+      var p = oyunaGir(false); D.kam.kilit = 330; D.kam.x = 330; p.x = 400; p.z = 8; p.yon = 1;
+      ilerle(5); bas("a"); ilerle(25);
+      G.ayarla(0, "sag", true); ilerle(14); G.ayarla(0, "sag", false);
+      var m = new Esyalar.Mermi({ tip: "varil", x: 560, z: 40, y: 30, vx: 200, vy: 40, agir: true, takim: "oyuncu", hasar: 0 }); m.donus = 1;
+      D.mermiler.push(m); D.nesneler.push(new Esyalar.Nesne("cop", 640, 30)); D.nesneler[D.nesneler.length - 1].can = 1;
+      ilerle(1);
     },
     dokunma: function () { if (window.Dokunma) Dokunma.zorla(); var p = oyunaGir(false); ilerle(30); }
   };

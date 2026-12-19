@@ -6,7 +6,7 @@ Oyun içi yazılar İngilizce, kod yorumları ve belgeler Türkçe.
 
 ## Durum (2026-12-20)
 
-Demo: aşama 1-4 + 1. bölüm (DARK STREETS, patron BRUNO) + dokunmatik düğmeler. Plan sırası: 5 silahlar ve kırılan nesneler,
+Demo: aşama 1-5 + 1. bölüm (DARK STREETS, patron BRUNO) + dokunmatik düğmeler. Kalan plan sırası:
 6 sekiz bölüm ve patron, 7 iki oyuncu, 8 grafik cilası ve müzik, 9 menüler ve kayıt, 10 denge, zorluk ve testler. Her aşamadan sonra kullanıcı onayı.
 Vercel linki en sonda konuşulacak.
 Kullanıcı kararı (2026-12-20): tür örneği videosundan şu mekanik fikirlerin hepsi alınacak (bölüm, hikâye ve görünüş kopyalanmadan):
@@ -28,6 +28,8 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 | `js/savas.js` | Hareket tablosu, ortak dövüşçü, isabet, yakalama, fırlatma (`Savas`, `Savasci`) |
 | `js/oyuncu.js` | Karakterler (ALEX, DANIEL), girdi -> hareket, kombo, özel (`Oyuncu`, `KARAKTERLER`) |
 | `js/dusmanlar.js` | Düşman türleri (RAT, SPIKE, BRICK), patron BRUNO, yapay zekâ (`Dusman`) |
+| `js/esya-ciz.js` | Silah, yiyecek, kırılabilir nesne, mermi ve HUD simgesi çizimi (`EsyaCiz`) |
+| `js/esyalar.js` | Silah dayanıklılığı, alma, fırlatma, kırılan nesne ve içeriği, ağır nesne taşıma (`Esyalar`) |
 | `js/arka.js` | Bölüm arka planı, paralaks katmanlar (`Arka`) |
 | `js/bolumler.js` | Bölüm verisi, dalgalar, kamera kilidi (`Bolumler`) |
 | `js/hud.js` | Can, puan, süre, düşman ve patron çubuğu (`Hud`) |
@@ -53,4 +55,8 @@ telefon: `WS=844,390 bash tests/calistir.sh shot-dokunma`. Çıktılar `%TEMP%\s
 
 1P: WASD yürü (çift dokunuş koş), J yumruk, K tekme, L zıpla, J+K özel (can yer), P duraklat. Geri + saldırı arkaya vurur.
 Seriler: J,J,K ve J,J,J,K (bitirici). Sersem rakibe yürü: yakala; J diz, K fırlat (geri basılıysa arkaya).
-Yakalanınca tuşlara art arda bas. 2P (aşama 7): yön tuşları + Num1/2/3. Gamepad desteklenir.
+Yakalanınca tuşlara art arda bas.
+Önündeki eşyayı J ile al: yiyecek can, para puan verir; kasa ve varil kaldırılır, J ya da K ile fırlatılır.
+Silahla J vurur (iki vuruşluk seri), K silahı fırlatır. Her isabet dayanıklılığı azaltır (HUD'da noktalar), biterse silah kırılır.
+Yere düşen silahını bırakır. Düşmanlar yerdeki silahı alır, bıçaklı düşman uzaktan fırlatır.
+Görüntü sahneleri ayrıca: `shot-silah shot-tasi`. 2P (aşama 7): yön tuşları + Num1/2/3. Gamepad desteklenir.

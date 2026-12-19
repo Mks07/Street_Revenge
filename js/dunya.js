@@ -12,6 +12,9 @@
     varliklar: [],    // dövüşçüler (oyuncular + düşmanlar)
     parca: [],        // kıvılcım, kan damlası, toz, puan yazısı
     leke: [],         // yerdeki küçük kan lekeleri (zamanla silinir)
+    esyalar: [],      // yerdeki alınabilir eşyalar (silah, yiyecek, para)
+    nesneler: [],     // kırılabilir nesneler (kasa, varil, çöp kutusu...)
+    mermiler: [],     // havada giden fırlatılmış silah ve ağır nesneler
     durak: 0,         // vuruş donması (kare)
     zaman: 0,
     kan: true,        // ayarlardan kapatılabilir; az kan: yalnız ağır vuruşta birkaç damla
@@ -20,6 +23,7 @@
       D.uzunluk = uzunluk;
       D.kam = { x: 0, kilit: Infinity, sx: 0, sy: 0, sars: 0, sarsGuc: 0 };
       D.varliklar = []; D.parca = []; D.leke = []; D.durak = 0; D.zaman = 0;
+      D.esyalar = []; D.nesneler = []; D.mermiler = [];
     },
 
     ex: function (x) { return Math.round(x - D.kam.x + D.kam.sx); },
@@ -68,6 +72,12 @@
         D.parca.push({ tip: "toz", x: x + (Math.random() * 16 - 8), z: z, y: 2, vx: (Math.random() * 2 - 1) * 30, vy: 10 + Math.random() * 15, t: 0, sure: 0.35 + Math.random() * 0.2 });
       }
     },
+    // Kırılan nesne parçaları: renkli, yerçekimli, sekerek dağılır
+    parcaSac: function (x, z, y, renkler, n) {
+      for (var i = 0; i < n; i++) {
+        D.parca.push({ tip: "parca", x: x + (Math.random() * 10 - 5), z: z + Math.random() * 3, y: y + Math.random() * 8, vx: (Math.random() * 2 - 1) * 90, vy: 60 + Math.random() * 110, t: 0, sure: 0.7 + Math.random() * 0.4, renk: renkler[i % renkler.length], b: Math.random() < 0.5 ? 2 : 1 });
+      }
+    },
     puanYazi: function (x, z, y, metin, renk) {
       D.parca.push({ tip: "yazi", x: x, z: z, y: y, vy: 30, t: 0, sure: 0.8, metin: metin, renk: renk || "#ffe14d" });
     },
@@ -80,6 +90,7 @@
         if (p.tip === "kivilcim") { p.x += p.vx * dt; p.y -= p.vy * dt * 0.6; p.vx *= 0.9; p.vy *= 0.9; }
         else if (p.tip === "toz") { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; }
         else if (p.tip === "yazi") { p.y += p.vy * dt; p.vy *= 0.95; }
+        else if (p.tip === "parca") { p.x += p.vx * dt; p.vy -= 420 * dt; p.y += p.vy * dt; if (p.y < 0) { p.y = 0; p.vy = -p.vy * 0.35; p.vx *= 0.6; } }
         else if (p.tip === "kan") {
           p.x += p.vx * dt; p.vy -= 400 * dt; p.y += p.vy * dt;
           if (p.y <= 0) {
@@ -111,6 +122,9 @@
           P.kutu(c, x - 1, y - 1, 3, 3, "#fff");
         } else if (p.tip === "kivilcim") {
           P.kutu(c, x, y, 1, 1, p.renk);
+        } else if (p.tip === "parca") {
+          if (p.t > p.sure * 0.75 && Math.floor(p.t * 20) % 2) return;
+          P.kutu(c, x, y, p.b, 1, p.renk);
         } else if (p.tip === "kan") {
           P.kutu(c, x, y, 1, 2, "#b3121c");
         } else if (p.tip === "toz") {

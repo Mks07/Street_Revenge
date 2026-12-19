@@ -32,7 +32,7 @@
     }
   };
 
-  function Dusman(tip, x, z) {
+  function Dusman(tip, x, z, silah) {
     var t = TIP[tip];
     Savasci.call(this, {
       tip: tip, T: t, takim: "dusman", isim: t.isim, gor: t.gor, can: t.can, canMaks: t.can, puan: t.puan,
@@ -40,13 +40,14 @@
       x: x, z: z, niyet: "giris", karar: r(0.2, 0.6), slotX: 70, slotZ: z, sonBlok: null, saldirT: 0, kafaT: 0, kafaSay: 0
     });
     this.yon = x > D.kam.x + W / 2 ? -1 : 1;
+    if (silah && window.Esyalar) this.silah = { tip: silah, dayanik: Esyalar.SILAH[silah].dayanik };
   }
   var E = Dusman.prototype = Object.create(Savasci.prototype);
   E.constructor = Dusman;
 
   // Şu an saldırma sırası alan düşman sayısı
   function saldiranSay() {
-    return D.varliklar.filter(function (v) { return v.takim === "dusman" && (v.niyet === "saldir" || v.durum === "saldiri" || v.durum === "tut"); }).length;
+    return D.varliklar.filter(function (v) { return v.takim === "dusman" && (v.niyet === "saldir" || (v.durum === "saldiri" && !v.hareket.al) || v.durum === "tut"); }).length;
   }
 
   function hedefSec(ben, oyuncular) {
@@ -125,8 +126,25 @@
       return;
     }
 
+    // Yerdeki silaha git, al
+    if (this.niyet === "al") {
+      var hs = this.alHedef;
+      if (!hs || hs.sil || this.silah) { this.niyet = "cevre"; this.alHedef = null; }
+      else {
+        var vardiA = this.yuruYon(hs.x - Math.sign(hs.x - this.x || 1) * 8, hs.z, T.hiz);
+        if (vardiA || (Math.abs(hs.x - this.x) < 12 && Math.abs(hs.z - this.z) < 5)) { this.yon = hs.x >= this.x ? 1 : -1; this.saldir("al"); this.niyet = "sonra"; }
+        return;
+      }
+    }
+
     if (this.niyet === "cevre") {
       if (this.karar <= 0) {
+        if (!this.silah && !T.patron && window.Esyalar && Math.random() < 0.6) {
+          var ben0 = this, yakin = D.esyalar.filter(function (e) {
+            return Esyalar.SILAH[e.tip] && e.y < 2 && Math.abs(e.x - ben0.x) < 150 && !D.varliklar.some(function (v) { return v.alHedef === e; });
+          })[0];
+          if (yakin) { this.niyet = "al"; this.alHedef = yakin; return; }
+        }
         this.karar = r(0.5, 1.3) * Sv.Z.bekleme * (this.ofke ? 0.6 : 1);
         if (musait && saldiranSay() < Sv.Z.saldiriMaks + (T.patron ? 1 : 0) && Math.random() < T.saldirgan) { this.niyet = "saldir"; this.saldirT = 0; }
         else {
@@ -154,15 +172,18 @@
         if (adx > 95 && Math.abs(dz) < 6 && Math.random() < 0.04) { this.yon = dx > 0 ? 1 : -1; this.saldir("bHucum"); this.niyet = "sonra"; return; }
         if (adx < 60 && Math.abs(dz) < 16 && Math.random() < 0.012) { this.yon = dx > 0 ? 1 : -1; this.saldir("bYereVur"); this.niyet = "sonra"; return; }
       }
+      // Bıçaklı: uzaktan fırlatır
+      if (this.silah && this.silah.tip === "bicak" && adx > 70 && adx < 170 && Math.abs(dz) < 5 && Math.random() < 0.03) { this.yon = dx > 0 ? 1 : -1; this.saldir("dAt"); this.niyet = "sonra"; return; }
       // Hızlı tür: uzaktan koşarak tekme
       if (T.hizliSaldiri && adx > 55 && adx < 95 && Math.abs(dz) < 4 && Math.random() < 0.05) { this.yon = dx > 0 ? 1 : -1; this.saldir("dHizli"); this.niyet = "sonra"; return; }
-      var ideal = (T.menzil || 25) * (this.olcek || 1) - 4;
+      var dH = this.silah ? Esyalar.SILAH[this.silah.tip].dHamle : null;
+      var ideal = (dH ? Sv.H[dH].menzil : (T.menzil || 25)) * (this.olcek || 1) - 4;
       var vardi = this.yuruYon(p.x + yanS * ideal, p.z, T.hiz);
       this.yon = dx > 0 ? 1 : -1;
       if (vardi || (Math.abs(adx - ideal) < 6 && Math.abs(dz) < 4)) {
         this.vx = 0; this.vz = 0;
         if (T.tutar && p.serbest() && adx < ideal + 6 && Math.random() < T.tutar) { this.tut(p); this.kafaT = 0.3; this.kafaSay = 0; this.niyet = "sonra"; return; }
-        var ad = sec(T.hareketler.filter(function (h) { return h !== "dHizli"; }));
+        var ad = dH && Math.random() < 0.8 ? dH : sec(T.hareketler.filter(function (h) { return h !== "dHizli"; }));
         this.saldir(ad);
         if (T.patron && ad === "bYumruk" && Math.random() < 0.5) this.sonraki = "bSavur";
         this.niyet = "sonra";

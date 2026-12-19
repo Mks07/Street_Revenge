@@ -23,6 +23,7 @@
     D.sifirla(v.uzunluk);
     O.arka = Arka.olustur(no, v.uzunluk);
     O.bolum = new Bolumler.Bolum(no);
+    if (window.Esyalar) Esyalar.kur(v);
     O.sure = v.sure; O.kayip = 0; O.bolumSaat = 0;
     O.oyuncular = oyuncular;
     oyuncular.forEach(function (o, i) {
@@ -50,6 +51,7 @@
       else if (v.niyet !== "giris") v.x = Math.max(k + 6, Math.min(k + W - 6, v.x));
     });
     O.bolum.guncelle(dt);
+    if (window.Esyalar) Esyalar.guncelle(dt);
     D.kamera(dt, O.oyuncular);
     D.parcaGuncelle(dt);
 

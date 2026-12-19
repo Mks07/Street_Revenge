@@ -20,6 +20,12 @@
     if (oran <= 0.25 && Math.floor(Date.now() / 200) % 2) renk = "#ffffff";
     cubuk(c, x, 14, 92, 5, oran, renk);
     P.yazi(c, "x" + Math.max(0, o.hak), x + 97, 13, "#fff", { golge: "#000" });
+    // Eldeki silah: simge ve dayanıklılık noktaları
+    if (o.silah && window.EsyaCiz) {
+      var sx = sag ? x - 22 : x + 122;
+      EsyaCiz.ikon(c, o.silah.tip, sx, 3);
+      for (var i = 0; i < o.silah.dayanik; i++) P.kutu(c, sx + (i % 6) * 2, 13 + Math.floor(i / 6) * 3, 1, 2, i < 2 ? "#ff5252" : "#9ef01a");
+    }
   }
 
   var Hud = {
