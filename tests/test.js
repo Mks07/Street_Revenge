@@ -1,0 +1,205 @@
+// Başsız test ve ekran görüntüsü sahneleri. calistir.sh bu dosyayı oyun.js'den sonra ekler; Motor döngüsü çalışmaz, adımlar elle ilerler.
+(function () {
+  "use strict";
+  var D = Dunya, G = Girdi, satir = [];
+  function yaz(s) { satir.push(s); }
+  function ok(kosul, ad, ek) { yaz((kosul ? "OK   " : "HATA ") + ad + (ek != null ? "  (" + ek + ")" : "")); }
+  function ilerle(n) { Motor.ilerlet(n); }
+  function bas(e, kare, o) { G.ayarla(o || 0, e, true); ilerle(kare || 1); G.ayarla(o || 0, e, false); ilerle(1); }
+  function temiz() { G.temizle(); }
+
+  // Bölüm 1, oyuncu oyunda; dalgaları kapatmak için bölüm kilidi kaldırılabilir
+  function oyunaGir(dalgasiz) {
+    temiz();
+    Oyun.yeniOyun(); Oyun.gec("oyna");
+    if (dalgasiz) { Oyun.bolum.dalga = 99; D.kam.kilit = 0; }
+    return Oyun.oyuncular[0];
+  }
+  function pasifDusman(tip, x, z) {
+    var e = new Dusman(tip, x, z);
+    e.niyet = "cevre"; e.karar = 1e9; e.slotX = x - Oyun.oyuncular[0].x; e.slotZ = z; e.T = Object.assign({}, e.T, { saldirgan: 0, blok: 0, tutar: 0 });
+    e.kontrol = function () { if (this.serbest()) { this.vx = 0; this.vz = 0; } };
+    D.varliklar.push(e);
+    return e;
+  }
+
+  function testler() {
+    // Açılış akışı
+    ok(Oyun.durum === "logo", "logo ile açılır");
+    ilerle(190);
+    ok(Oyun.durum === "baslik", "başlığa geçer", Oyun.durum);
+    bas("baslat"); ok(Oyun.durum === "hikaye", "START ile bölüm girişi", Oyun.durum);
+    ilerle(60); bas("baslat"); ok(Oyun.durum === "oyna", "girişi atla, oyun başlar", Oyun.durum);
+
+    // Hareket ve derinlik
+    var p = oyunaGir(true), x0 = p.x;
+    G.ayarla(0, "sag", true); ilerle(60); G.ayarla(0, "sag", false); ilerle(2);
+    ok(p.x - x0 > 60 && p.x - x0 < 80, "1 sn yürüyüş ~70 px", Math.round(p.x - x0));
+    G.ayarla(0, "asagi", true); ilerle(120); G.ayarla(0, "asagi", false); ilerle(2);
+    ok(p.z === D.ZM, "derinlik sınırı", p.z);
+    // Koşma: çift dokunuş
+    bas("sag", 2); ilerle(3); G.ayarla(0, "sag", true); ilerle(5);
+    ok(p.durum === "kos", "çift dokunuşla koşar", p.durum);
+    G.ayarla(0, "sag", false); ilerle(10);
+    // Kamera
+    p = oyunaGir(false);
+    G.ayarla(0, "sag", true); ilerle(400); G.ayarla(0, "sag", false); ilerle(2);
+    ok(D.kam.x > 100 && D.kam.x <= Oyun.bolum.veri.dalgalar[0].kx + 0.01, "kamera izler ve dalgada kilitlenir", Math.round(D.kam.x));
+    ok(Oyun.bolum.aktif, "1. dalga başladı");
+    // Zıplama
+    p = oyunaGir(true);
+    bas("zipla"); var tepe = 0;
+    for (var i = 0; i < 60; i++) { ilerle(1); tepe = Math.max(tepe, p.y); }
+    ok(tepe > 30 && p.y === 0 && p.serbest(), "zıplar ve iner", Math.round(tepe));
+
+    // Yumruk isabeti
+    p = oyunaGir(true);
+    var e = pasifDusman("rat", p.x + 22, p.z);
+    bas("a"); ilerle(12);
+    ok(e.can < e.canMaks, "yumruk isabet eder", e.can);
+    // Derinlik farkı: vurmaz
+    p = oyunaGir(true); e = pasifDusman("rat", p.x + 22, p.z + 20);
+    bas("a"); ilerle(15);
+    ok(e.can === e.canMaks, "farklı derinlikte isabet yok");
+    // Kombo P P P K: yere düşürür
+    p = oyunaGir(true); e = pasifDusman("rat", p.x + 22, p.z);
+    bas("a"); ilerle(6); bas("a"); ilerle(6); bas("a"); ilerle(7); bas("b"); ilerle(25);
+    ok(e.durum === "dus" || e.durum === "yerde", "P,P,P,K bitirici düşürür", e.durum + " can " + e.can + " mesafe " + Math.round(e.x - p.x));
+    ok(p.puan > 0, "puan artar", p.puan);
+    // Geri saldırı
+    p = oyunaGir(true); e = pasifDusman("rat", p.x - 22, p.z);
+    G.ayarla(0, "sol", true); G.ayarla(0, "b", true); ilerle(1); G.ayarla(0, "b", false); ilerle(1); G.ayarla(0, "sol", false); ilerle(25);
+    ok(p.yon === 1 && e.can < e.canMaks, "geri + B arkaya vurur", "yon " + p.yon + " can " + e.can);
+    // Özel saldırı: iki yana vurur, can bedeli
+    p = oyunaGir(true); e = pasifDusman("rat", p.x + 24, p.z); var e2 = pasifDusman("rat", p.x - 24, p.z);
+    var can0 = p.can;
+    G.ayarla(0, "a", true); G.ayarla(0, "b", true); ilerle(1); G.ayarla(0, "a", false); G.ayarla(0, "b", false); ilerle(40);
+    ok(p.can === can0 - 6, "A+B özel saldırı can yer", can0 - p.can);
+    ok(e.can < e.canMaks && e2.can < e2.canMaks, "özel saldırı iki yana vurur");
+    // Yakalama, diz
+    p = oyunaGir(true); e = pasifDusman("rat", p.x + 22, p.z);
+    bas("a"); ilerle(4);
+    G.ayarla(0, "sag", true); var tuttu = false;
+    for (i = 0; i < 30 && !tuttu; i++) { ilerle(1); tuttu = p.durum === "tut"; }
+    G.ayarla(0, "sag", false); ilerle(1);
+    ok(tuttu && e.durum === "tutuldu", "sersem rakibe yürüyünce yakalar", p.durum + "/" + e.durum);
+    var c1 = e.can; bas("a"); ilerle(22);
+    ok(e.can < c1, "diz vuruşu", c1 - e.can);
+    bas("a"); ilerle(22); bas("a"); ilerle(10);
+    ok(e.durum === "dus" || e.durum === "yerde", "üçüncü diz düşürür", e.durum);
+    // Fırlatma: fırlatılan beden ötekini devirir
+    p = oyunaGir(true); e = pasifDusman("rat", p.x + 22, p.z); e2 = pasifDusman("rat", p.x + 70, p.z);
+    bas("a"); ilerle(4); G.ayarla(0, "sag", true);
+    for (i = 0; i < 30 && p.durum !== "tut"; i++) ilerle(1);
+    G.ayarla(0, "sag", false); ilerle(1);
+    bas("b"); ilerle(70);
+    ok(e.durum === "yerde" || e.durum === "kalk" || e.durum === "olu", "B ile fırlatır", e.durum);
+    ok(e2.can < e2.canMaks, "fırlatılan beden ötekine çarpar", e2.can);
+    // Düşman yakalar, oyuncu tuşlara basıp kurtulur
+    p = oyunaGir(true); e = pasifDusman("brick", p.x + 26, p.z);
+    e.tut(p);
+    ok(p.durum === "tutuldu", "düşman oyuncuyu yakalar");
+    for (i = 0; i < 12; i++) { bas("a"); }
+    ok(p.durum !== "tutuldu", "art arda basınca kurtulur", p.durum);
+
+    // Yapay zekâ: aynı anda en çok 2 saldıran
+    p = oyunaGir(true); p.can = p.canMaks = 9999;
+    ["rat", "rat", "spike", "brick", "rat"].forEach(function (t, k) { var d = new Dusman(t, D.kam.x + (k % 2 ? 360 : 30), 10 + k * 10); D.varliklar.push(d); });
+    var enCok = 0, iki = { sag: 0, sol: 0 };
+    for (i = 0; i < 1200; i++) {
+      ilerle(1);
+      var s = D.varliklar.filter(function (v) { return v.takim === "dusman" && (v.niyet === "saldir" || v.durum === "saldiri"); }).length;
+      enCok = Math.max(enCok, s);
+      if (i === 900) D.varliklar.forEach(function (v) { if (v.takim === "dusman") { if (v.x > p.x) iki.sag++; else iki.sol++; } });
+    }
+    ok(enCok <= 2, "aynı anda en çok 2 düşman saldırır", enCok);
+    ok(p.can < 9999, "düşmanlar saldırır", 9999 - p.can);
+    ok(iki.sag > 0 && iki.sol > 0, "düşmanlar iki yandan çevreler", "sağ " + iki.sag + " sol " + iki.sol);
+
+    // Bot 1. bölümü oynar
+    bot();
+  }
+
+  // Basit bot: en yakın düşmanla derinliği eşitle, yaklaş, P P P K; düşman yoksa sağa yürü
+  function bot() {
+    var p = oyunaGir(false); p.hak = 99;
+    var kare = 0, sira = 0, bekle = 0, enUzun = 60 * 60 * 8, olum = 0, sonHak = p.hak;
+    while (kare < enUzun && Oyun.durum === "oyna") {
+      temiz();
+      if (p.hak < sonHak) { olum += sonHak - p.hak; sonHak = p.hak; }
+      var es = D.varliklar.filter(function (v) { return v.takim === "dusman" && !v.yerde() && v.durum !== "dus" && v.niyet !== "giris"; });
+      if (p.durum === "tutuldu") { if (kare % 3 === 0) G.ayarla(0, "a", true); }
+      else if (es.length) {
+        es.sort(function (a, b) { return Math.abs(a.x - p.x) + Math.abs(a.z - p.z) * 2 - Math.abs(b.x - p.x) - Math.abs(b.z - p.z) * 2; });
+        var e = es[0], dx = e.x - p.x, dz = e.z - p.z;
+        if (Math.abs(dz) > 3) G.ayarla(0, dz > 0 ? "asagi" : "yukari", true);
+        var men = 20 + e.gen * 0.3;
+        if (Math.abs(dx) > men) G.ayarla(0, dx > 0 ? "sag" : "sol", true);
+        else if (Math.abs(dx) < 10) G.ayarla(0, dx > 0 ? "sol" : "sag", true);
+        else if (Math.abs(dz) <= 5 && bekle <= 0) {
+          if ((dx > 0) !== (p.yon > 0)) G.ayarla(0, dx > 0 ? "sag" : "sol", true);
+          else { G.ayarla(0, sira === 3 ? "b" : "a", true); sira = (sira + 1) % 4; bekle = 7; }
+        }
+      } else G.ayarla(0, "sag", true);
+      if (bekle > 0) bekle--;
+      ilerle(1); kare++;
+    }
+    temiz();
+    for (var i = 0; i < 300 && Oyun.durum === "oyna"; i++) ilerle(1);
+    ok(Oyun.durum === "temiz", "bot 1. bölümü bitirir", Oyun.durum + ", " + Math.round(kare / 60) + " sn, ölüm " + olum + ", puan " + p.puan);
+    ok(olum <= 6, "1. bölüm zorluğu makul (bot ölümü)", olum);
+  }
+
+  // ---- Ekran görüntüsü sahneleri ----
+  var SAHNELER = {
+    baslik: function () { ilerle(160); ilerle(40); },
+    hikaye: function () { ilerle(160); bas("baslat"); ilerle(200); },
+    oyna: function () {
+      var p = oyunaGir(false);
+      G.ayarla(0, "sag", true); ilerle(150); G.ayarla(0, "sag", false); ilerle(160);
+      bas("a"); ilerle(4);
+    },
+    kalabalik: function () {
+      var p = oyunaGir(true); p.can = 9999;
+      D.kam.x = 600; D.kam.kilit = 600; p.x = 790;
+      ["rat", "spike", "brick", "rat"].forEach(function (t, k) { var d = new Dusman(t, 640 + k * 90, 10 + k * 12); d.niyet = "cevre"; D.varliklar.push(d); });
+      ilerle(240);
+    },
+    tut: function () {
+      var p = oyunaGir(true), e = pasifDusman("brick", p.x + 22, p.z);
+      bas("a"); ilerle(4); G.ayarla(0, "sag", true);
+      for (var i = 0; i < 30 && p.durum !== "tut"; i++) ilerle(1);
+      G.ayarla(0, "sag", false); ilerle(1); bas("a"); ilerle(3);
+    },
+    ozel: function () {
+      var p = oyunaGir(true); pasifDusman("rat", p.x + 26, p.z); pasifDusman("spike", p.x - 26, p.z + 4);
+      G.ayarla(0, "a", true); G.ayarla(0, "b", true); ilerle(1); G.ayarla(0, "a", false); G.ayarla(0, "b", false); ilerle(14);
+    },
+    patron: function () {
+      var p = oyunaGir(false); p.can = 9999;
+      Oyun.bolum.dalga = 4; D.kam.x = 2176; D.kam.kilit = 2176; p.x = 2300;
+      ilerle(200);
+    },
+    temiz: function () {
+      oyunaGir(true); Oyun.bolum.bitti = true; ilerle(200); ilerle(120);
+    },
+    dokunma: function () { if (window.Dokunma) Dokunma.zorla(); var p = oyunaGir(false); ilerle(30); }
+  };
+
+  function sonucYaz() {
+    var pre = document.getElementById("SONUC");
+    yaz("konsol hatalari " + __errs.length);
+    __errs.forEach(function (h) { yaz("HATA konsol: " + h); });
+    yaz("BITTI");
+    pre.textContent = satir.join("\n"); pre.hidden = false;
+  }
+
+  var h = location.hash.slice(1);
+  try {
+    if (h === "test") { testler(); sonucYaz(); }
+    else if (h.indexOf("shot-") === 0 && SAHNELER[h.slice(5)]) { SAHNELER[h.slice(5)](); Motor.cizdir(); }
+  } catch (err) {
+    __errs.push("istisna: " + err.message + " " + (err.stack || "").split("\n")[1]);
+    if (h === "test") sonucYaz();
+  }
+})();

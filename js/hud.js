@@ -1,0 +1,75 @@
+// Hud: oyuncu adı, can çubuğu, hak, puan; bölüm adı ve süre; son vurulan düşman; patron çubuğu; "GO" oku. Global: window.Hud
+(function () {
+  "use strict";
+  var P = window.Piksel, W = 384, H = 216;
+
+  function cubuk(c, x, y, w, h, oran, renk, arka) {
+    P.kutu(c, x - 1, y - 1, w + 2, h + 2, "#000");
+    P.kutu(c, x, y, w, h, arka || "#3a0d12");
+    var d = Math.max(0, Math.round(w * Math.max(0, Math.min(1, oran))));
+    P.kutu(c, x, y, d, h, renk);
+    if (d > 2) P.kutu(c, x, y, d, 1, P.ton(renk, 1.4));
+    for (var i = 8; i < w; i += 8) P.kutu(c, x + i, y, 1, h, "rgba(0,0,0,0.35)");
+  }
+
+  function oyuncuKutu(c, o, x, sag) {
+    var hz = sag ? "sag" : null, rk = o.no === 0 ? "#4fc3ff" : "#ff7a59";
+    P.yazi(c, (o.no + 1) + "P " + o.isim, sag ? x + 110 : x, 4, rk, { golge: "#000", hiza: hz });
+    P.yazi(c, ("000000" + o.puan).slice(-6), sag ? x : x + 110, 4, "#ffe14d", { golge: "#000", hiza: sag ? null : "sag" });
+    var oran = o.can / o.canMaks, renk = oran > 0.5 ? "#f6d32d" : oran > 0.25 ? "#ff9f1c" : "#ff3b3b";
+    if (oran <= 0.25 && Math.floor(Date.now() / 200) % 2) renk = "#ffffff";
+    cubuk(c, x, 14, 92, 5, oran, renk);
+    P.yazi(c, "x" + Math.max(0, o.hak), x + 97, 13, "#fff", { golge: "#000" });
+  }
+
+  var Hud = {
+    ciz: function (c, oyun) {
+      P.kutu(c, 0, 0, W, 24, "rgba(8,6,16,0.72)");
+      P.kutu(c, 0, 24, W, 1, "rgba(255,255,255,0.12)");
+      var o1 = oyun.oyuncular[0];
+      if (o1) oyuncuKutu(c, o1, 6, false);
+      var o2 = oyun.oyuncular[1];
+      if (o2) oyuncuKutu(c, o2, W - 128, true);
+      // Orta: bölüm ve süre
+      var b = oyun.bolum;
+      if (b) {
+        P.yazi(c, "STAGE " + b.no, W / 2, 3, "#c9c3e6", { hiza: "orta", golge: "#000" });
+        var s = Math.max(0, Math.ceil(oyun.sure));
+        P.yazi(c, s, W / 2, 12, s <= 20 && Math.floor(oyun.sure * 3) % 2 ? "#ff3b3b" : "#ffffff", { hiza: "orta", golge: "#000" });
+      }
+      // Son vurulan düşman (1P için)
+      if (!o2 && o1 && o1.sonHedef && o1.sonHedefT > 0 && !o1.sonHedef.T.patron) {
+        var e = o1.sonHedef;
+        P.yazi(c, e.isim, W - 6, 4, "#ff8a8a", { hiza: "sag", golge: "#000" });
+        cubuk(c, W - 66, 14, 60, 4, e.can / e.canMaks, "#e53935");
+      } else if (!o2) {
+        if (Math.floor(Date.now() / 600) % 2) P.yazi(c, "2P SOON", W - 6, 8, "#6d6880", { hiza: "sag" });
+      }
+      // Patron çubuğu
+      if (b && b.patron && !b.patron.sil) {
+        var p = b.patron;
+        P.kutu(c, 0, H - 17, W, 17, "rgba(8,6,16,0.72)");
+        P.yazi(c, p.isim, 8, H - 13, "#ff5252", { golge: "#000" });
+        cubuk(c, 48, H - 12, W - 60, 6, p.can / p.canMaks, p.ofke ? "#ff1744" : "#d81b60", "#2a0710");
+      }
+      // İlerle oku
+      if (b && b.git > 0 && Math.floor(b.git * 3) % 2) {
+        P.yazi(c, "GO", W - 34, 70, "#ffe14d", { olcek: 2, kenar: "#000" });
+        for (var i = 0; i < 6; i++) P.kutu(c, W - 30 + i, 88 + i, 1, 13 - i * 2, "#ffe14d");
+      }
+      // Patron girişi
+      if (b && b.patronYazi > 0 && b.patron) {
+        var a = Math.min(1, b.patronYazi * 2);
+        c.globalAlpha = a;
+        P.kutu(c, 0, 72, W, 34, "rgba(0,0,0,0.6)");
+        P.yazi(c, b.patron.isim, W / 2, 76, "#ff5252", { olcek: 2, hiza: "orta", kenar: "#000" });
+        P.yazi(c, b.patron.T.unvan || "", W / 2, 94, "#ffffff", { hiza: "orta", golge: "#000" });
+        c.globalAlpha = 1;
+      }
+      if (b && b.ofkeYazi > 0 && b.patron) {
+        P.yazi(c, b.patron.isim + ": GET HIM, BOYS!", W / 2, 40, "#ffb4b4", { hiza: "orta", kenar: "#000" });
+      }
+    }
+  };
+  window.Hud = Hud;
+})();

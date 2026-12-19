@@ -1,0 +1,154 @@
+// Oyuncu: karakterler, girdiden harekete (yürüme, koşma, zıplama, yönlü saldırı, kombo, A+B özel, yakalama). Global: window.Oyuncu, window.KARAKTERLER
+(function () {
+  "use strict";
+  var D = window.Dunya, Gi = window.Girdi;
+  function ses(ad) { if (window.Ses) window.Ses.cal(ad); }
+
+  // Özgün karakterler: Carter kardeşler
+  var KARAKTERLER = {
+    alex: {
+      isim: "ALEX", can: 80, hiz: 1,
+      gor: { ten: "#e8b48a", sac: "#5a3018", sacTip: "sivri", ust: "#b8262f", ic: "#1c1c22", kol: "uzun", alt: "#2c3e66", ayak: "#f0f0f0", kemer: "#141414", eldiven: "#1c1c22" }
+    },
+    daniel: {
+      isim: "DANIEL", can: 80, hiz: 1,
+      gor: { ten: "#d9a37a", sac: "#e8c25a", sacTip: "kisa", bant: "#2f7de1", ust: "#f2f2ea", kol: "yok", alt: "#1d1d26", ayak: "#2f7de1", kemer: "#2f7de1" }
+    }
+  };
+
+  function Oyuncu(no, kar) {
+    var k = KARAKTERLER[kar] || KARAKTERLER.alex;
+    Savasci.call(this, {
+      no: no, kar: kar, takim: "oyuncu", isim: k.isim, gor: k.gor, can: k.can, canMaks: k.can,
+      puan: 0, hak: 3, saat: 0, sonBas: null, kosHazir: false, bekleyen: null, sonHedef: null, sonHedefT: 0, gen: 16
+    });
+  }
+  Oyuncu.KARAKTERLER = KARAKTERLER;
+  var O = Oyuncu.prototype = Object.create(Savasci.prototype);
+  O.constructor = Oyuncu;
+
+  O.puanEkle = function (n, hedef) {
+    this.puan += n;
+    if (hedef && hedef.takim === "dusman") { this.sonHedef = hedef; this.sonHedefT = 2.5; }
+  };
+  O.vurdu = function (t, h, r) {
+    if (r === "blok") return;
+    this.puanEkle(h.hasar * 10, t);
+    if (r === "ko") { this.puanEkle(t.puan || 500, t); D.puanYazi(t.x, t.z, 60 * (t.olcek || 1), String(t.puan || 500)); }
+  };
+
+  O.kontrol = function (dt) {
+    var d = Gi.oyuncu(this.no);
+    if (this.tampon) { d = Object.assign({}, d, this.tampon); this.tampon = null; }
+    this.saat += dt;
+    if (this.sonHedefT > 0) this.sonHedefT -= dt;
+    if (this.yok) return;
+
+    var yatay = (d.sag ? 1 : 0) - (d.sol ? 1 : 0), dikey = (d.asagi ? 1 : 0) - (d.yukari ? 1 : 0);
+    if (d.solBas || d.sagBas) {
+      var y = d.sagBas ? 1 : -1;
+      if (this.sonBas && this.sonBas.y === y && this.saat - this.sonBas.t < 0.28) this.kosHazir = true;
+      this.sonBas = { y: y, t: this.saat };
+    }
+    if (!yatay) this.kosHazir = false;
+    var kos = (this.kosHazir || d.kos) && yatay !== 0;
+    var geri = (this.yon === 1 && d.sol) || (this.yon === -1 && d.sag);
+
+    // Yakalanınca tuşlara art arda basarak kurtul
+    if (this.durum === "tutuldu") {
+      if (d.aBas || d.bBas || d.ziplaBas || d.solBas || d.sagBas || d.yukariBas || d.asagiBas) {
+        this.kurtul--; this.beyaz = 0.03;
+        if (this.kurtul <= 0 && this.tutan) { var t = this.tutan; t.birak(true); this.dokunulmaz = 0.6; ses("blok"); }
+      }
+      return;
+    }
+
+    // Saldırı tuşları: A ile B iki kare içinde birlikte basılırsa özel saldırı
+    var tus = null;
+    if ((d.aBas && (d.bBas || d.b)) || (d.bBas && d.a)) { tus = "ab"; this.bekleyen = null; }
+    else if (this.bekleyen) {
+      this.bekleyen.k++;
+      if ((this.bekleyen.t === "a" && d.bBas) || (this.bekleyen.t === "b" && d.aBas)) { tus = "ab"; this.bekleyen = null; }
+      else if (this.bekleyen.k >= 2) { tus = this.bekleyen.t; geri = this.bekleyen.geri; this.bekleyen = null; }
+    } else if (d.aBas || d.bBas) this.bekleyen = { t: d.aBas ? "a" : "b", k: 0, geri: geri };
+
+    // Tutarken: A diz, B fırlat (geri basılıysa arkaya)
+    if (this.durum === "tut") {
+      if (tus === "a" || tus === "ab") this.saldir("diz");
+      else if (tus === "b") { this.firlatGeri = geri; this.saldir("firlat"); }
+      return;
+    }
+
+    if (this.durum === "saldiri") {
+      var h = this.hareket;
+      if (tus && tus !== "ab" && h.zincir && h.zincir[tus]) this.zincirSira = h.zincir[tus];
+      return;
+    }
+
+    if (this.durum === "zipla") {
+      if (this.ziplaHazir > 0) {
+        this.ziplaHazir -= dt;
+        if (this.ziplaHazir <= 0) {
+          this.vy = 235; this.y = 0.1; this.vx = yatay * (this.ziplaKos ? 140 : 78); this.vz = dikey * 20;
+          this.anim = "havada"; this.animT = 0; this.animSure = 0.66; ses("zipla");
+          if (yatay) this.yon = yatay;
+        }
+      } else if (tus && tus !== "ab") {
+        this.saldir(geri ? "havaArka" : "havaTekme");
+      }
+      return;
+    }
+
+    if (!this.serbest()) return;
+    // Bekleyen saldırı tuşu (A+B için iki kare) varken dönme: geri saldırısı yönünü korur
+    if (this.inis > 0 || this.bekleyen) { this.vx = 0; this.vz = 0; return; }
+
+    if (tus === "ab") { if (!this.saldir("ozel")) ses("blok"); return; }
+    if (tus) {
+      if (this.durum === "kos") this.saldir(tus === "a" ? "kosuOmuz" : "kosuTekme");
+      else if (geri) this.saldir(tus === "a" ? "arkaDirsek" : "arkaTekme");
+      else this.saldir(tus === "a" ? "yumruk1" : "tekme1");
+      return;
+    }
+    if (d.ziplaBas) {
+      this.ziplaKos = this.durum === "kos";
+      this.durumAyarla("zipla", "ziplaHazir", 0.07); this.ziplaHazir = 0.07; this.vx = 0; this.vz = 0;
+      return;
+    }
+
+    this.vx = yatay * (kos ? 128 : 70); this.vz = dikey * 44;
+    if (yatay) this.yon = yatay;
+    if (this.vx || this.vz) {
+      var yeni = kos ? "kos" : "yuru";
+      if (this.durum !== yeni) this.durumAyarla(yeni, yeni === "kos" ? "kos" : "yuru", yeni === "kos" ? 0.4 : 0.56);
+    } else if (this.durum !== "bekle" || this.anim !== "durus") this.durumAyarla("bekle", "durus", 1.6);
+
+    // Sersemlemiş rakibe doğru yürüyünce yakala
+    if (this.durum === "yuru" && yatay) {
+      var ben = this;
+      var hedef = D.varliklar.filter(function (e) {
+        var dx = (e.x - ben.x) * ben.yon;
+        return e.takim === "dusman" && e.durum === "sersem" && !e.tutulamaz && dx >= 6 && dx <= 21 && Math.abs(e.z - ben.z) < 7;
+      })[0];
+      if (hedef) this.tut(hedef);
+    }
+  };
+
+  // Vuruş donması sırasında basılan tuşlar kaybolmasın: sonraki adımda işlenir
+  O.tamponla = function () {
+    var d = Gi.oyuncu(this.no), ben = this;
+    ["aBas", "bBas", "ziplaBas", "solBas", "sagBas", "yukariBas", "asagiBas"].forEach(function (k) {
+      if (d[k]) { ben.tampon = ben.tampon || {}; ben.tampon[k] = true; }
+    });
+  };
+
+  // Can bitince: hak düşer, yukarıdan yeniden iner
+  O.canlan = function () {
+    this.can = this.canMaks; this.durumAyarla("zipla", "havada", 0.66); this.ziplaHazir = 0;
+    this.y = 110; this.vy = 0; this.vx = 0; this.vz = 0; this.dokunulmaz = 2.5; this.kombo = 0;
+    this.tutan = null; this.tutulan = null; this.yok = false;
+  };
+
+  window.Oyuncu = Oyuncu;
+  window.KARAKTERLER = KARAKTERLER;
+})();

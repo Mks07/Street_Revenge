@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Başsız Edge ile test / ekran görüntüsü. Oyun dosyaları değişmez; çıktılar geçici klasöre yazılır.
+#   bash tests/calistir.sh test                  -> otomatik testler + bot 1. bölümü oynar
+#   bash tests/calistir.sh shot-baslik shot-oyna -> ekran görüntüleri (adlar: tests/test.js SAHNELER)
+#   WS=844,390 bash tests/calistir.sh shot-dokunma -> başka pencere boyutu
+DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(dirname "$DIR")"
+export ROOT_URL="file:///$(cygpath -m "$ROOT")/"
+OUT="${TEST_OUT:-$(cygpath -u "$TEMP")/street-revenge-test}"
+mkdir -p "$OUT"
+EDGE="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+[ -x "$EDGE" ] || EDGE="/c/Program Files/Microsoft/Edge/Application/msedge.exe"
+# Hata yakalama başa; döngü yerine elle ilerletme ve test betiği oyun.js çevresine
+perl -0pe 's#<head>#<head><base href="$ENV{ROOT_URL}"><script>window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" "+s+":"+l)};(function(){var o=console.error;console.error=function(){__errs.push([].slice.call(arguments).map(String).join(" "));o.apply(console,arguments)}})();</script>#; s#<script src="js/oyun.js"></script>#<script>Motor.baslat=function(g,c){Motor.kur(g,c)};</script><script src="js/oyun.js"></script><script src="tests/test.js"></script>#' "$ROOT/index.html" > "$OUT/test.html"
+URL="file:///$(cygpath -m "$OUT")/test.html"
+OPT=(--headless=new --disable-gpu --no-first-run --disable-extensions --disable-sync --disable-background-networking "--user-data-dir=$(cygpath -w "$OUT")\temizprofil")
+if [ "$1" = test ]; then
+  timeout 300 "$EDGE" "${OPT[@]}" --timeout=240000 --dump-dom "$URL#test" 2>/dev/null > "$OUT/dom.html"
+  perl -0ne 'print "$1\n" if /<pre id="SONUC">(.*?)<\/pre>/s' "$OUT/dom.html" | tee "$OUT/sonuc.txt"
+  [ -s "$OUT/sonuc.txt" ] || { echo "SONUÇ YOK: $OUT/dom.html dosyasına bakın"; exit 1; }
+  if grep -q "^HATA" "$OUT/sonuc.txt" || ! grep -q "^BITTI" "$OUT/sonuc.txt"; then echo "SONUÇ: KALDI"; exit 1; fi
+  echo "SONUÇ: GEÇTİ"
+else
+  for s in "$@"; do
+    timeout 60 "$EDGE" "${OPT[@]}" "--window-size=${WS:-1152,648}" --hide-scrollbars "--screenshot=$(cygpath -w "$OUT")\\$s.png" "$URL#$s" >/dev/null 2>&1
+    echo "$OUT/$s.png"
+  done
+fi

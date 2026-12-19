@@ -1,0 +1,102 @@
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+#sahne { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+/* Mantıksal çözünürlük 384x216; Motor.olcekle tam sayı katına büyütür, pikseller keskin kalır */
+#ekran { image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
+
+/* ==================== Dokunmatik düğmeler (js/dokunma.js) ====================
+   html.dokunmatik: telefon. Katmanlar: #dokunma 20, #dk-cevir 40. Boylar ekran yüksekliğine göre clamp(). */
+html.dokunmatik, html.dokunmatik body {
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+#dokunma {
+  position: fixed; inset: 0; z-index: 20; pointer-events: none; touch-action: none;
+  font-family: "Arial Black", Impact, system-ui, sans-serif;
+  --s: clamp(64px, 21vh, 120px);                 /* düğme boyu */
+  --g: clamp(6px, 2.2vh, 14px);                  /* düğme aralığı */
+  --sag: calc(env(safe-area-inset-right, 0px) + clamp(10px, 3vh, 24px));
+  --alt: calc(env(safe-area-inset-bottom, 0px) + clamp(8px, 3vh, 24px));
+  --halka: clamp(96px, 34vh, 170px);
+}
+#dokunma.dk-gizli { display: none; }
+#dokunma * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Sol: yüzen çubuk alanı (görünmez), içinde halka */
+#dk-cubuk-alan {
+  position: absolute; left: 0; bottom: 0; width: 40%; height: 70%;
+  pointer-events: auto; touch-action: none;
+}
+#dk-halka {
+  position: fixed; width: var(--halka); height: var(--halka); margin: calc(var(--halka) / -2) 0 0 calc(var(--halka) / -2);
+  left: calc(env(safe-area-inset-left, 0px) + var(--halka) / 2 + clamp(14px, 5vh, 40px));
+  top: calc(100% - var(--alt) - var(--halka) / 2 - clamp(4px, 2vh, 16px));
+  border-radius: 50%; border: 3px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .04);
+  pointer-events: none; transition: opacity .15s; opacity: .7;
+}
+#dk-halka.etkin { opacity: 1; border-color: rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .08); transition: none; }
+#dk-topuz {
+  position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%;
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .55), rgba(200, 200, 220, .25));
+  border: 2px solid rgba(255, 255, 255, .5);
+}
+#dk-halka:not(.etkin) #dk-topuz { opacity: .45; }
+
+/* Sağ: dört düğme.  [A+B] [B] / [A] [JUMP] */
+.dk-dugme {
+  position: absolute; width: var(--s); height: var(--s); border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: auto; touch-action: none; color: #fff; line-height: 1;
+  background: rgba(var(--rk), .32); border: 3px solid rgba(var(--rk), .75);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .35); text-shadow: 0 2px 0 rgba(0, 0, 0, .5);
+}
+.dk-dugme.basili { background: rgba(var(--rk), .7); transform: scale(.92); box-shadow: 0 0 calc(var(--s) * .3) rgba(var(--rk), .7); }
+/* Görünmez geniş tutma payı */
+.dk-dugme::before { content: ""; position: absolute; inset: calc(var(--g) / -2); border-radius: 50%; }
+.dk-harf { font-size: calc(var(--s) * .36); }
+.dk-alt { font-size: calc(var(--s) * .13); margin-top: calc(var(--s) * .05); letter-spacing: .5px; opacity: .9; }
+.dk-a { --rk: 230, 70, 60; right: calc(var(--sag) + var(--s) + var(--g)); bottom: calc(var(--alt) + var(--s) * .12); }
+.dk-zipla { --rk: 60, 170, 90; right: var(--sag); bottom: var(--alt); }
+.dk-zipla .dk-harf { font-size: calc(var(--s) * .3); }
+.dk-b { --rk: 60, 120, 230; right: var(--sag); bottom: calc(var(--alt) + var(--s) + var(--g)); }
+.dk-ozel {
+  --rk: 240, 180, 30; width: calc(var(--s) * .78); height: calc(var(--s) * .78);
+  right: calc(var(--sag) + var(--s) + var(--g) + var(--s) * .14);
+  bottom: calc(var(--alt) + var(--s) * 1.12 + var(--g) * 1.6);
+}
+.dk-ozel .dk-harf { font-size: calc(var(--s) * .24); }
+.dk-ozel .dk-alt { font-size: calc(var(--s) * .1); }
+
+/* Sağ üst: duraklat */
+.dk-dur {
+  --rk: 255, 255, 255; width: clamp(40px, 13vh, 56px); height: clamp(40px, 13vh, 56px); border-width: 2px;
+  right: calc(env(safe-area-inset-right, 0px) + clamp(8px, 3vh, 18px)); top: calc(env(safe-area-inset-top, 0px) + clamp(6px, 3vh, 18px));
+  background: rgba(0, 0, 0, .35);
+}
+.dk-dur .dk-harf { font-size: clamp(16px, 5vh, 22px); letter-spacing: 1px; }
+.dk-dur::before { inset: -10px; }
+
+/* Dik telefon: telefonu çevir örtüsü */
+#dk-cevir {
+  display: none; position: fixed; inset: 0; z-index: 40; background: #0b0b14; color: #fff;
+  flex-direction: column; align-items: center; justify-content: center; gap: 28px; touch-action: none;
+  font-family: "Arial Black", Impact, system-ui, sans-serif;
+}
+@media (orientation: portrait) {
+  html.dokunmatik #dk-cevir { display: flex; }
+  html.dokunmatik #dokunma { display: none; }
+}
+.dk-telefon {
+  width: 70px; height: 120px; border: 5px solid #fff; border-radius: 14px; position: relative;
+  animation: dk-dondur 2.2s ease-in-out infinite;
+}
+.dk-ekrancik { position: absolute; inset: 8px 5px 16px; background: #e8402e; border-radius: 3px; }
+.dk-telefon::after {
+  content: ""; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 8px; margin-left: -4px;
+  border-radius: 50%; background: #fff;
+}
+.dk-cevir-yazi { font-size: 22px; letter-spacing: 2px; text-align: center; padding: 0 20px; }
+@keyframes dk-dondur {
+  0%, 20% { transform: rotate(0deg); }
+  50%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
