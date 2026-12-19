@@ -39,7 +39,7 @@
     this.x = Math.max(D.kam.x + 8, Math.min(D.kam.x + W - 8, this.x));
     if (this.omur && this.t > this.omur) this.sil = true;
   };
-  Esya.prototype.golgeCiz = function (c) { D.golge(c, this.x, this.z, this.y, 12); };
+  Esya.prototype.golgeCiz = function (c) { if (this.y > 1) D.golge(c, this.x, this.z, this.y, 12); }; // yerdeyken gölgeyi EsyaCiz çizer
   Esya.prototype.ciz = function (c) {
     if (this.omur && this.t > this.omur - 3 && Math.floor(this.t * 10) % 2) return;
     if (C()) C().yerde(c, this.tip, D.ex(this.x), D.ey(this.z, this.y), D.zaman);
@@ -52,7 +52,7 @@
     this.agir = !!n.agir; this.icerik = icerik || null; this.titre = 0;
   }
   Nesne.prototype.guncelle = function (dt) { if (this.titre > 0) this.titre -= dt; };
-  Nesne.prototype.golgeCiz = function (c) { D.golge(c, this.x, this.z, 0, this.gen + 4); };
+  Nesne.prototype.golgeCiz = function () {}; // gölgeyi EsyaCiz.kirilir çizer
   Nesne.prototype.ciz = function (c) {
     var dx = this.titre > 0 ? (Math.floor(this.titre * 40) % 2 ? 1 : -1) : 0;
     if (C()) C().kirilir(c, this.tip, D.ex(this.x) + dx, D.ey(this.z, 0), this.can / this.canMaks);

@@ -380,9 +380,9 @@
       if (tip === "zincir") {
         // gevşek kıvrılmış zincir
         var nok = [];
-        for (var i = 0; i <= 13; i++) {
-          var u = i / 13, th = u * Math.PI * 2.4;
-          nok.push([sx + (u - 0.5) * 9 + Math.cos(th) * 4, sy - 3 + Math.sin(th) * 1.6]);
+        for (var i = 0; i <= 11; i++) {
+          var u = i / 11;
+          nok.push([sx - 8 + u * 16, sy - 3 + Math.sin(u * Math.PI * 2) * 1.6]);
         }
         halkalar(c, nok);
         parilti(c, sx - 3, sy - 4, t, faz);
@@ -461,7 +461,7 @@
   function ikon(c, tip, x, y) {
     x = Math.round(tamam(x)); y = Math.round(tamam(y));
     if (!TANIM[tip]) { R(c, x + 2, y + 1, 6, 6, O); R(c, x + 3, y + 2, 4, 4, "#ff00ff"); return; }
-    if (tip === "zincir") { zincir(c, x + 2, y + 4, 0, 0, 0.5, 2); return; }
+    if (tip === "zincir") { zincir(c, x + 2, y + 5, -0.3, 0, 0.55, 1); return; }
     if (tip === "bicak") { silahCiz(c, tip, x + 6, y + 4, -0.5, true, 1.1); return; }
     silahCiz(c, tip, x + 6, y + 4, -0.42, true, tip === "sopa" ? 0.68 : 0.62);
   }
