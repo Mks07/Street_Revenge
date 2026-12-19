@@ -2,6 +2,7 @@
 # Başsız Edge ile test / ekran görüntüsü. Oyun dosyaları değişmez; çıktılar geçici klasöre yazılır.
 #   bash tests/calistir.sh test                  -> otomatik testler + bot 1. bölümü oynar
 #   bash tests/calistir.sh shot-baslik shot-oyna -> ekran görüntüleri (adlar: tests/test.js SAHNELER)
+#   TEST_JS=tests/baska.js bash tests/calistir.sh test -> başka test betiği (ajanların kendi testleri)
 #   WS=844,390 bash tests/calistir.sh shot-dokunma -> başka pencere boyutu
 DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$DIR")"
@@ -11,7 +12,8 @@ mkdir -p "$OUT"
 EDGE="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 [ -x "$EDGE" ] || EDGE="/c/Program Files/Microsoft/Edge/Application/msedge.exe"
 # Hata yakalama başa; döngü yerine elle ilerletme ve test betiği oyun.js çevresine
-perl -0pe 's#<head>#<head><base href="$ENV{ROOT_URL}"><script>window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" "+s+":"+l)};(function(){var o=console.error;console.error=function(){__errs.push([].slice.call(arguments).map(String).join(" "));o.apply(console,arguments)}})();</script>#; s#<script src="js/oyun.js"></script>#<script>Motor.baslat=function(g,c){Motor.kur(g,c)};</script><script src="js/oyun.js"></script><script src="tests/test.js"></script>#' "$ROOT/index.html" > "$OUT/test.html"
+export TJ="${TEST_JS:-tests/test.js}"
+perl -0pe 's#<head>#<head><base href="$ENV{ROOT_URL}"><script>window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" "+s+":"+l)};(function(){var o=console.error;console.error=function(){__errs.push([].slice.call(arguments).map(String).join(" "));o.apply(console,arguments)}})();</script>#; s#<script src="js/oyun.js"></script>#<script>Motor.baslat=function(g,c){Motor.kur(g,c)};</script><script src="js/oyun.js"></script><script src="$ENV{TJ}"></script>#' "$ROOT/index.html" > "$OUT/test.html"
 URL="file:///$(cygpath -m "$OUT")/test.html"
 OPT=(--headless=new --disable-gpu --no-first-run --disable-extensions --disable-sync --disable-background-networking "--user-data-dir=$(cygpath -w "$OUT")\temizprofil")
 if [ "$1" = test ]; then

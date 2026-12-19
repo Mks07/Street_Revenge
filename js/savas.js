@@ -153,6 +153,14 @@
     else if (this.y === 0) this.vx -= this.vx * Math.min(1, dt * 12);
     var basla = h.hava ? 0.02 : h.aktif ? h.aktif[0] : h.etki;
     if (!this.sesCaldi && t >= basla - 0.04) { this.sesCaldi = true; ses(h.savurSes || "savur"); }
+    // Özel etkili hareket (düşman türleri): etki anında h.fn(savasci) çağrılır
+    if (h.fn) {
+      if (h.ileri && t < (h.ileriSure || h.etki)) this.vx = this.yon * h.ileri;
+      if (!this.etkiOldu && t >= h.etki) { this.etkiOldu = true; h.fn(this, h); }
+      if (h.aktif && t >= h.aktif[0] && t <= h.aktif[1]) Savas.vurusKontrol(this, h);
+      if (t >= h.sure) this.durumAyarla("bekle", "durus");
+      return;
+    }
     // Alma ve fırlatma: etki anında Esyalar çalışır
     if (h.al || h.at) {
       if (!this.etkiOldu && t >= h.etki) { this.etkiOldu = true; if (h.al) Esyalar.al(this, this.alHedef); else Esyalar.at(this); this.alHedef = null; }
@@ -253,6 +261,7 @@
 
   // Vurulma. yonV: itilme yönü (dünya). Dönüş: false | 'blok' | 'vur' | 'dus' | 'ko'
   S.hasarAl = function (s, h, yonV) {
+    if (this.T && this.T.vurulunca && this.T.vurulunca.call(this, s, h, yonV) === false) return false;
     if (this.dokunulmaz > 0 || this.yerde() || this.durum === "dus") return false;
     if (this.durum === "blok" && this.yon === -yonV && !h.dusur) {
       D.kivilcim(this.x + this.yon * 8, this.z + 0.5, this.y + 32 * (this.olcek || 1), false, true);
@@ -303,6 +312,7 @@
     if (this.yok) return;
     if (this.dokunulmaz > 0 && this.durum !== "kalk" && this.durum !== "saldiri" && Math.floor(D.zaman * 20) % 2) return;
     if (this.durum === "olu" && this.t > 0.4 && Math.floor(this.t * 14) % 2) return;
+    if (this.T && this.T.ciz && this.T.ciz.call(this, c) === false) return;
     var p = I.poz(this.anim, this.animT, this.animSure);
     this.sonNokta = I.ciz(c, D.ex(this.x), D.ey(this.z, this.y), this.yon, p, this.gor, { beyaz: this.beyaz > 0 });
     if ((this.silah || this.tasinan) && window.Esyalar) Esyalar.eldeCiz(c, this, this.sonNokta);

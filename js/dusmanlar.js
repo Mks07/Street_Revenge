@@ -72,6 +72,7 @@
 
   E.kontrol = function (dt, oyuncular) {
     var T = this.T;
+    if (T.kontrol && T.kontrol.call(this, dt, oyuncular) === true) return; // türün kendi yapay zekâsı
     // Oyuncuyu tutuyorsa: kafa at, üçüncüde fırlat
     if (this.durum === "tut") {
       this.kafaT += dt;
@@ -194,6 +195,7 @@
   // Patron canı yarıya inince öfkelenir (hızlanır); Oyun yardımcı düşman çağırır
   E.guncelle = function (dt) {
     Savasci.prototype.guncelle.call(this, dt);
+    if (this.T.guncelle) this.T.guncelle.call(this, dt);
     if (this.T.patron && !this.ofke && this.can <= this.canMaks / 2 && this.can > 0) { this.ofke = true; this.ofkeYeni = true; }
   };
 

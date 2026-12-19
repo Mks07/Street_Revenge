@@ -613,7 +613,11 @@
     }
   }
 
+  // Başka dosyalar sahne kaydeder: Arka.SAHNE[ad] = function (uzunluk) { return { ciz: function (ctx, kamX, zaman, sx, sy, durum) {} } }
+  var SAHNE = {};
   function olustur(no, uzunluk) {
+    if (typeof no === "string" && no !== "sokak") { if (SAHNE[no]) return SAHNE[no](uzunluk || 2560); no = 1; }
+    if (no === "sokak") no = 1;
     no = no || 1;
     uzunluk = Math.max(W + ARENA, Math.round(uzunluk || 2560));
     var pal = paletAl(no), rng = P.rastgele(1984 + no * 7919);
@@ -661,5 +665,5 @@
     };
   }
 
-  window.Arka = { olustur: olustur };
+  window.Arka = { olustur: olustur, SAHNE: SAHNE };
 })();
