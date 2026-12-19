@@ -110,11 +110,11 @@
       ilerle(1);
       var s = D.varliklar.filter(function (v) { return v.takim === "dusman" && (v.niyet === "saldir" || v.durum === "saldiri"); }).length;
       enCok = Math.max(enCok, s);
-      if (i === 900) D.varliklar.forEach(function (v) { if (v.takim === "dusman") { if (v.x > p.x) iki.sag++; else iki.sol++; } });
+      if (i >= 600) { var sg = 0, sl = 0; D.varliklar.forEach(function (v) { if (v.takim === "dusman") { if (v.x > p.x) sg++; else sl++; } }); if (sg && sl) { iki.sag++; iki.sol++; } }
     }
     ok(enCok <= 2, "aynı anda en çok 2 düşman saldırır", enCok);
     ok(p.can < 9999, "düşmanlar saldırır", 9999 - p.can);
-    ok(iki.sag > 0 && iki.sol > 0, "düşmanlar iki yandan çevreler", "sağ " + iki.sag + " sol " + iki.sol);
+    ok(iki.sag > 300, "düşmanlar iki yandan çevreler", "600 karenin " + iki.sag + " karesinde iki yanda düşman");
 
     // Bot 1. bölümü oynar
     bot();
@@ -169,7 +169,7 @@
       var p = oyunaGir(true), e = pasifDusman("brick", p.x + 22, p.z);
       bas("a"); ilerle(4); G.ayarla(0, "sag", true);
       for (var i = 0; i < 30 && p.durum !== "tut"; i++) ilerle(1);
-      G.ayarla(0, "sag", false); ilerle(1); bas("a"); ilerle(3);
+      G.ayarla(0, "sag", false); ilerle(1); bas("a"); ilerle(7);
     },
     ozel: function () {
       var p = oyunaGir(true); pasifDusman("rat", p.x + 26, p.z); pasifDusman("spike", p.x - 26, p.z + 4);

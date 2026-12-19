@@ -16,6 +16,7 @@
   function k() { return [].slice.call(arguments).map(function (s) { return [s[0], pz(s[1])]; }); }
   function ayni(o, ek) { var r = {}; for (var a in o) r[a] = o[a]; for (var b in ek || {}) r[b] = ek[b]; return r; }
   var DUSUS = { don: -55, g: 0, b: -20, l1: 40, l2: -40, r1: 15, r2: -20, o1: 150, o2: 20, a1: 170, a2: 10 };
+  var EGIK = { g: 52, b: 22, o1: 8, o2: 12, a1: -8, a2: 16, l1: 10, l2: -12, r1: -14, r2: -8 };
   var YATIS = { don: -90, g: 0, b: 0, l1: 4, l2: 0, r1: -4, r2: 0, o1: 10, o2: 0, a1: -10, a2: 0 };
   var VURUS = {
     yumruk1: { g: 14, o1: 90, o2: 0, a1: 28, a2: 110, l1: 24 },
@@ -68,6 +69,9 @@
     yerde: { k: k([1, YATIS]) },
     kalk: { k: k([0.01, YATIS], [0.35, { don: -35, g: 0, l1: 80, l2: -130, r1: 60, r2: -120, o1: -30, o2: 40, a1: -50, a2: 30 }],
       [0.35, { don: 0, g: 25, l1: 50, l2: -90, r1: 20, r2: -70 }], [0.29, {}]) },
+    // Oyuncunun tuttuğu rakip öne eğik durur; diz yiyince daha çok bükülüp geri gelir
+    egik: { k: k([0.2, EGIK], [0.8, EGIK]) },
+    dizYedi: { k: k([0.18, { g: 78, b: 40, o1: 25, o2: 20, a1: 5, a2: 25, l1: 14, l2: -22, r1: -18, r2: -14 }], [0.82, EGIK]) },
     tutuldu: { k: k([1, { g: -12, b: 10, o1: 5, o2: 10, a1: -5, a2: 10, l1: 5, l2: 0, r1: -5, r2: 0 }]) },
     blok: { k: k([0.25, { g: -6, o1: 115, o2: 55, a1: 105, a2: 65, b: 5, l1: 22, r1: -20 }], [0.75, { g: -6, o1: 115, o2: 55, a1: 105, a2: 65, b: 5, l1: 22, r1: -20 }]) },
     zafer: { k: k([0.4, { g: -5, o1: 175, o2: 0, a1: 30, a2: 100 }], [0.6, { g: -5, o1: 175, o2: 0, a1: 30, a2: 100 }]) },

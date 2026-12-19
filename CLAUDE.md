@@ -8,7 +8,12 @@ Oyun içi yazılar İngilizce, kod yorumları ve belgeler Türkçe.
 
 Demo: aşama 1-4 + 1. bölüm (DARK STREETS, patron BRUNO) + dokunmatik düğmeler. Plan sırası: 5 silahlar ve kırılan nesneler,
 6 sekiz bölüm ve patron, 7 iki oyuncu, 8 grafik cilası ve müzik, 9 menüler ve kayıt, 10 denge, zorluk ve testler. Her aşamadan sonra kullanıcı onayı.
-Vercel linki en sonda konuşulacak. Kan az: yalnız ağır vuruşta birkaç damla (`Dunya.kan`).
+Vercel linki en sonda konuşulacak.
+Kullanıcı kararı (2026-12-20): tür örneği videosundan şu mekanik fikirlerin hepsi alınacak (bölüm, hikâye ve görünüş kopyalanmadan):
+katlı bölümler (merdiven, balkon, platform), tehlikeler (çukur/su, diken, dişli, kapanan kapı, hareketli platform), hareketli sahneler
+(tren, gemi güvertesi, asansör, çatıda helikopter), karanlık bölüm (yanıp sönen ışık), kapıdan çıkan düşmanlar, portreli konuşma ekranları
+ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge düşman + son patrondan önce oyuncunun gölge kopyası, başta zorluk seçimi.
+Çoğu 6. aşamaya, konuşma ekranları 9. aşamaya girer. Kan az: yalnız ağır vuruşta birkaç damla (`Dunya.kan`).
 
 ## Dosyalar (betik sırası budur)
 

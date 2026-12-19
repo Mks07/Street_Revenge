@@ -161,14 +161,14 @@
     this.tutulan = hedef; hedef.tutan = this; this.tutT = 0; this.dizSay = 0;
     this.durumAyarla("tut", "tutus"); this.vx = 0;
     if (hedef.tutulan) hedef.birak(true);
-    hedef.durumAyarla("tutuldu", "tutuldu"); hedef.yon = -this.yon; hedef.vx = 0; hedef.vy = 0; hedef.y = 0;
+    hedef.durumAyarla("tutuldu", this.takim === "oyuncu" ? "egik" : "tutuldu", 0.3); hedef.yon = -this.yon; hedef.vx = 0; hedef.vy = 0; hedef.y = 0;
     hedef.kurtul = hedef.takim === "oyuncu" ? 5 + Math.round(2 * Z.alinan) : 0;
     this.kilitle(); ses("tut");
   };
   S.kilitle = function () {
     var h = this.tutulan;
     if (!h) return;
-    h.x = this.x + this.yon * 15 * (this.olcek || 1); h.z = this.z; h.y = 0; h.yon = -this.yon;
+    h.x = this.x + this.yon * (h.anim === "tutuldu" ? 15 : 22) * (this.olcek || 1); h.z = this.z; h.y = 0; h.yon = -this.yon;
   };
   S.tutGuncelle = function (dt) {
     this.tutT += dt;
@@ -209,6 +209,7 @@
     // Diz / kafa: doğrudan hasar
     this.dizSay++;
     r.hasarDogrudan(h.hasar, this, h);
+    if (h.anim === "diz") { r.anim = "dizYedi"; r.animT = 0; r.animSure = 0.45; }
     this.puanEkle && this.puanEkle(100, r);
     if (r.can <= 0 || this.dizSay >= 3) {
       this.tutulan = null; r.tutan = null;
@@ -312,7 +313,7 @@
     },
     // Derinliğe göre sıralı çizim
     ciz: function (c) {
-      var l = D.varliklar.slice().sort(function (a, b) { return (a.z + (a.durum === "tutuldu" ? 0.1 : 0)) - (b.z + (b.durum === "tutuldu" ? 0.1 : 0)); });
+      var l = D.varliklar.slice().sort(function (a, b) { return (a.z - (a.durum === "tutuldu" ? 0.1 : 0)) - (b.z - (b.durum === "tutuldu" ? 0.1 : 0)); });
       l.forEach(function (v) { v.golgeCiz(c); });
       l.forEach(function (v) { v.ciz(c); });
     }
