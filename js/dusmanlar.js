@@ -50,6 +50,12 @@
     return D.varliklar.filter(function (v) { return v.takim === "dusman" && (v.niyet === "saldir" || (v.durum === "saldiri" && !v.hareket.al) || v.durum === "tut"); }).length;
   }
 
+  // Aynı anda saldırabilecek düşman sayısı: zorluk + patron + iki oyuncuda bir fazla
+  function jetonMaks(patron) {
+    var n = window.Oyun ? Oyun.oyuncular.filter(function (o) { return !o.yok; }).length : 1;
+    return Sv.Z.saldiriMaks + (patron ? 1 : 0) + (n >= 2 ? 1 : 0);
+  }
+
   function hedefSec(ben, oyuncular) {
     var en = null, ed = 1e9;
     oyuncular.forEach(function (p) {
@@ -149,7 +155,7 @@
           if (yakin) { this.niyet = "al"; this.alHedef = yakin; return; }
         }
         this.karar = r(0.5, 1.3) * Sv.Z.bekleme * (this.ofke ? 0.6 : 1);
-        if (musait && saldiranSay() < Sv.Z.saldiriMaks + (T.patron ? 1 : 0) && Math.random() < T.saldirgan) { this.niyet = "saldir"; this.saldirT = 0; }
+        if (musait && saldiranSay() < jetonMaks(T.patron) && Math.random() < T.saldirgan) { this.niyet = "saldir"; this.saldirT = 0; }
         else {
           // Boşluk seç: kalabalık olmayan yana geç
           var sag = 0, sol = 0, ben = this;
@@ -204,4 +210,5 @@
   window.Dusman = Dusman;
   Dusman.TIP = TIP;
   Dusman.saldiranSay = saldiranSay;
+  Dusman.jetonMaks = jetonMaks;
 })();

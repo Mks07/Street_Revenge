@@ -13,6 +13,11 @@
   }
 
   function oyuncuKutu(c, o, x, sag) {
+    // Hakkı biten oyuncu: yeniden katılma çağrısı
+    if (o.yok) {
+      if (Math.floor(Date.now() / 600) % 2) P.yazi(c, (o.no + 1) + "P PRESS START", sag ? x + 122 : x, 8, o.no === 0 ? "#4fc3ff" : "#ff9a80", { golge: "#000", hiza: sag ? "sag" : null });
+      return;
+    }
     var hz = sag ? "sag" : null, rk = o.no === 0 ? "#4fc3ff" : "#ff7a59";
     P.yazi(c, (o.no + 1) + "P " + o.isim, sag ? x + 110 : x, 4, rk, { golge: "#000", hiza: hz });
     P.yazi(c, ("000000" + o.puan).slice(-6), sag ? x : x + 110, 4, "#ffe14d", { golge: "#000", hiza: sag ? null : "sag" });
@@ -49,7 +54,7 @@
         P.yazi(c, e.isim, W - 6, 4, "#ff8a8a", { hiza: "sag", golge: "#000" });
         cubuk(c, W - 66, 14, 60, 4, e.can / e.canMaks, "#e53935");
       } else if (!o2) {
-        if (Math.floor(Date.now() / 600) % 2) P.yazi(c, "2P SOON", W - 6, 8, "#6d6880", { hiza: "sag" });
+        if (Math.floor(Date.now() / 600) % 2) P.yazi(c, "2P PRESS START", W - 6, 8, "#ff9a80", { hiza: "sag", golge: "#000" });
       }
       // Patron çubuğu
       // (ikizlerde iki çubuk yan yana)

@@ -6,9 +6,9 @@ Oyun içi yazılar İngilizce, kod yorumları ve belgeler Türkçe.
 
 ## Durum (2026-12-20)
 
-Aşama 1-6 bitti: 8 bölüm (11 sahne kısmı), 10 sıradan düşman türü, 9 patron (BRUNO, RAZOR, IRONJACK, VIPER, BRUTUS,
-SHADOW, DUKE + DASH, DOPPEL, VICTOR KANE), arazi ve tehlikeler, dokunmatik düğmeler. Kalan plan sırası:
-7 iki oyuncu, 8 grafik cilası ve müzik, 9 menüler ve kayıt, 10 denge, zorluk ve testler. Her aşamadan sonra kullanıcı onayı.
+Aşama 1-7 bitti: 8 bölüm (11 sahne kısmı), 10 sıradan düşman türü, 9 patron (BRUNO, RAZOR, IRONJACK, VIPER, BRUTUS,
+SHADOW, DUKE + DASH, DOPPEL, VICTOR KANE), arazi ve tehlikeler, iki oyunculu ortak oyun, dokunmatik düğmeler (yalnız 1P). Kalan plan sırası:
+8 grafik cilası ve müzik, 9 menüler ve kayıt, 10 denge, zorluk ve testler. Her aşamadan sonra kullanıcı onayı.
 Vercel linki en sonda konuşulacak.
 Kullanıcı kararı (2026-12-20): tür örneği videosundan şu mekanik fikirlerin hepsi alınacak (bölüm, hikâye ve görünüş kopyalanmadan):
 katlı bölümler (merdiven, balkon, platform), tehlikeler (çukur/su, diken, dişli, kapanan kapı, hareketli platform), hareketli sahneler
@@ -65,4 +65,7 @@ Yakalanınca tuşlara art arda bas.
 Önündeki eşyayı J ile al: yiyecek can, para puan verir; kasa ve varil kaldırılır, J ya da K ile fırlatılır.
 Silahla J vurur (iki vuruşluk seri), K silahı fırlatır. Her isabet dayanıklılığı azaltır (HUD'da noktalar), biterse silah kırılır.
 Yere düşen silahını bırakır. Düşmanlar yerdeki silahı alır, bıçaklı düşman uzaktan fırlatır.
-Görüntü sahneleri ayrıca: `shot-silah shot-tasi`. 2P (aşama 7): yön tuşları + Num1/2/3. Gamepad desteklenir.
+Görüntü sahneleri ayrıca: `shot-silah shot-tasi`. 2P: yön tuşları + Num1 yumruk, Num2 tekme, Num3 zıpla, Num Enter START. Başlıkta 2P START iki kişilik oyun açar; oyun sırasında 2P START
+(ya da Num1) ile katılır, hakkı biten oyuncu öteki oyundayken START ile 3 hakla döner (puanı sıfırlanır). Dost ateşi yok (takım).
+Kamera en gerideki oyuncuyu ekrandan atmaz (`Dunya.kamera`). İki oyuncuda aynı anda 3 düşman saldırır (`Dusman.jetonMaks`), düşman canı %20, patron canı %40 fazla
+(`Bolumler` `dogur`). Gamepad: 1. kol 1P, 2. kol 2P. Görüntü: `shot-iki shot-iki2 shot-temiz2`.

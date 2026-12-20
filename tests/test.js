@@ -161,6 +161,8 @@
 
     // Arazi (aşama 6)
     araziTestleri();
+    // İki oyuncu (aşama 7)
+    ikiOyuncuTestleri();
 
     // Bot 1. bölümü oynar
     bot();
@@ -261,6 +263,53 @@
     });
   }
 
+  function ikiOyuncuTestleri() {
+    // Başlıkta 2P START iki kişilik oyun başlatır
+    temiz(); Oyun.gec("baslik"); ilerle(30); bas("baslat", 1, 1);
+    ok(Oyun.oyuncular.length === 2 && Oyun.oyuncular[1].kar === "daniel", "başlıkta 2P START: iki oyuncu", Oyun.oyuncular.length);
+    temiz(); Oyun.gec("baslik"); ilerle(30); bas("baslat");
+    ok(Oyun.oyuncular.length === 1, "başlıkta 1P START: tek oyuncu", Oyun.oyuncular.length);
+    // Oyun sırasında katılma
+    var p = oyunaGir(true); ilerle(5); bas("baslat", 1, 1);
+    var q = Oyun.oyuncular[1];
+    ok(Oyun.oyuncular.length === 2 && q && D.varliklar.indexOf(q) >= 0 && q.hak === 3, "2P oyun sırasında katılır", Oyun.oyuncular.length);
+    // Ayrı tuşlar
+    ilerle(100); var x1 = p.x, x2 = q.x;
+    G.ayarla(1, "sag", true); ilerle(30); G.ayarla(1, "sag", false); ilerle(2);
+    ok(q.x - x2 > 25 && Math.abs(p.x - x1) < 1, "2P kendi tuşlarıyla yürür", Math.round(q.x - x2) + " / " + Math.round(p.x - x1));
+    // Dost ateşi yok
+    p.x = 300; p.z = 30; p.yon = 1; q.x = 320; q.z = 30; q.dokunulmaz = 0; var c2 = q.can;
+    bas("a"); ilerle(12); bas("b"); ilerle(30);
+    ok(q.can === c2 && q.durum !== "dus", "oyuncular birbirine vuramaz", c2 - q.can);
+    // Ortak kamera: geride kalan ekrandan atılmaz
+    p.x = D.kam.x + 30; q.x = D.kam.x + 200; D.kam.kilit = 5000;
+    G.ayarla(1, "sag", true); ilerle(60 * 5); G.ayarla(1, "sag", false); ilerle(2);
+    ok(p.x >= D.kam.x + 10 && q.x <= D.kam.x + 384 - 10, "kamera iki oyuncuyu ekranda tutar", "kam " + Math.round(D.kam.x) + ", 1P " + Math.round(p.x) + ", 2P " + Math.round(q.x));
+    var k0 = D.kam.x;
+    G.ayarla(0, "sag", true); ilerle(60 * 2); G.ayarla(0, "sag", false); ilerle(2);
+    ok(D.kam.x > k0 + 40, "ikisi ilerleyince kamera ilerler", Math.round(k0) + " -> " + Math.round(D.kam.x));
+    // İki oyuncuda zorluk
+    ok(Dusman.jetonMaks(false) === 3, "iki oyuncuda 3 düşman aynı anda saldırır", Dusman.jetonMaks(false));
+    var b = Oyun.bolum.dogur(["bruno", 1, 30, 0]);
+    ok(b.canMaks === Math.round(Dusman.TIP.bruno.can * 1.4), "iki oyuncuda patron canı %40 fazla", b.canMaks);
+    b.sil = true; ilerle(1);
+    // Hakkı biten 2P START ile döner, oyun 1P ile sürer
+    q.hak = 1; q.can = 0; q.dus(1, 1); ilerle(60 * 3);
+    ok(q.yok && Oyun.durum === "oyna", "2P hakkı biter, oyun sürer", Oyun.durum);
+    ok(Dusman.jetonMaks(false) === 2, "tek oyuncu kalınca jeton 2", Dusman.jetonMaks(false));
+    bas("baslat", 1, 1);
+    ok(!q.yok && q.hak === 3 && D.varliklar.indexOf(q) >= 0, "2P START ile yeniden katılır", q.hak);
+    // İkisi de ölünce devam ekranı
+    p.hak = 1; q.hak = 1; p.can = 0; q.can = 0; p.dus(1, 1); q.dus(1, 1); ilerle(60 * 3);
+    ok(Oyun.durum === "devam", "ikisinin de hakkı bitince CONTINUE", Oyun.durum);
+    ilerle(40); bas("baslat"); ilerle(2);
+    ok(Oyun.durum === "oyna" && !p.yok && !q.yok, "devam ikisini de geri getirir", Oyun.durum);
+    // Bölüm sonu iki puan
+    Oyun.bolum.bitti = true; D.varliklar = D.varliklar.filter(function (v) { return v.takim !== "dusman"; }); ilerle(60 * 3.2);
+    ok(Oyun.durum === "temiz", "iki oyuncuyla bölüm sonu", Oyun.durum);
+    temiz();
+  }
+
   // Basit bot: en yakın düşmanla derinliği eşitle, yaklaş, P P P K; düşman yoksa sağa yürü
   function bot() {
     var p = oyunaGir(false); p.hak = 99;
@@ -352,6 +401,18 @@
     b7: function () { var p = bolumeGir(7, 0, 1100); koy(p, 1300, 8, 40); ilerle(60 * 2.4); },
     b8: function () { var p = bolumeGir(8, 0, 700); koy(p, 800, 30); ilerle(60); },
     final: function () { var p = bolumeGir(8, 0, 0); p.puan = 123450; Oyun.bolum.bitti = true; ilerle(360); bas("baslat"); ilerle(400); },
+    iki: function () {
+      ilerle(190); bas("baslat", 1, 1); ilerle(60); bas("baslat"); ilerle(60 * 6);
+      G.ayarla(0, "sag", true); G.ayarla(1, "sag", true); ilerle(60 * 2); G.ayarla(0, "sag", false); G.ayarla(1, "sag", false);
+      ilerle(60 * 2); bas("a"); bas("a", 1, 1); ilerle(4);
+    },
+    iki2: function () {
+      var p = oyunaGir(false); ilerle(5); bas("baslat", 1, 1); var q = Oyun.oyuncular[1]; q.hak = 1; q.can = 0; q.dus(1, 1); ilerle(60 * 3);
+    },
+    temiz2: function () {
+      var p = oyunaGir(true); bas("baslat", 1, 1); ilerle(10); p.puan = 23450; Oyun.oyuncular[1].puan = 19870;
+      Oyun.bolum.bitti = true; ilerle(60 * 3.2); ilerle(60 * 3);
+    },
     dokunma: function () { if (window.Dokunma) Dokunma.zorla(); var p = oyunaGir(false); ilerle(30); }
   };
 

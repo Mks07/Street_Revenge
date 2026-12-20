@@ -266,6 +266,8 @@
     // Çukur ya da yükselti içinde doğmasın
     if (Ar && Ar.zemin(x, z) !== 0) { for (var dz = 6; dz < 60 && Ar.zemin(x, z) !== 0; dz += 6) z = (s[2] + dz) % 58; }
     var e = new Dusman(tip, x, z, s[4]);
+    // İki oyuncu varken düşmanlar daha dayanıklı (patron %40, öteki %20)
+    if (window.Oyun && Oyun.oyuncular.filter(function (o) { return !o.yok; }).length >= 2) { e.can = e.canMaks = Math.round(e.canMaks * (e.T.patron ? 1.4 : 1.2)); }
     if (ust) { e.y = 150; e.durumAyarla("zipla", "havada", 0.66); e.niyet = "cevre"; }
     D.varliklar.push(e);
     if (e.T.patron) {

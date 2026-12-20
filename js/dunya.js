@@ -37,7 +37,9 @@
       var canli = oyuncular.filter(function (o) { return !o.yok; });
       if (canli.length) {
         var ort = canli.reduce(function (s, o) { return s + o.x; }, 0) / canli.length;
-        var hedef = Math.min(ort - W * 0.42, D.kilit(), D.uzunluk - W);
+        var enSol = Math.min.apply(null, canli.map(function (o) { return o.x; }));
+        // İki oyuncuda kamera en gerideki oyuncuyu ekrandan atmaz (öndeki sağ kenarda bekler)
+        var hedef = Math.min(ort - W * 0.42, enSol - 14, D.kilit(), D.uzunluk - W);
         if (hedef > D.kam.x) D.kam.x += Math.max(0.5, (hedef - D.kam.x) * Math.min(1, dt * 5));
         if (D.kam.x > D.kam.kilit) D.kam.x = D.kam.kilit;
         D.kam.x = Math.max(0, Math.min(D.kam.x, D.uzunluk - W));

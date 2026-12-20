@@ -42,9 +42,26 @@
     if (!window.Arazi) return;
     for (var dx = 0; dx < 260; dx += 10) for (var z = 10; z < 58; z += 8) if (Arazi.zemin(D.kam.x + 60 + dx, z) === 0) { o.x = D.kam.x + 60 + dx; o.z = z; return; }
   }
-  O.yeniOyun = function (no) {
-    O.bolumBaslat(no || 1, [new Oyuncu(0, "alex")]);
+  // iki: 2. oyuncu da baştan oyunda (DANIEL)
+  O.yeniOyun = function (no, iki) {
+    O.bolumBaslat(no || 1, iki ? [new Oyuncu(0, "alex"), new Oyuncu(1, "daniel")] : [new Oyuncu(0, "alex")]);
   };
+  // Oyun sırasında katılma: 2. oyuncu START (ya da saldırı) tuşuna basınca girer;
+  // hakkı biten oyuncu da öteki oyundayken START ile 3 hakla yeniden girer (puanı sıfırlanır)
+  function katil() {
+    for (var no = 0; no < 2; no++) {
+      var g = Gi.oyuncu(no), o = O.oyuncular.filter(function (p) { return p.no === no; })[0];
+      if (o && !o.yok) continue;
+      if (!(g.baslatBas || (no === 1 && !o && g.aBas))) continue;
+      if (!O.oyuncular.some(function (p) { return !p.yok; })) continue;
+      if (!o) { o = new Oyuncu(no, no === 0 ? "alex" : "daniel"); O.oyuncular.push(o); O.oyuncular.sort(function (a, b) { return a.no - b.no; }); }
+      o.yok = false; o.hak = 3; o.puan = 0; guvenliYer(o); o.canlan(); o.dokunulmaz = 1.5;
+      if (D.varliklar.indexOf(o) < 0) D.varliklar.push(o);
+      D.puanYazi(o.x, o.z, 64, (no + 1) + "P JOIN!", no === 0 ? "#4fc3ff" : "#ff7a59");
+      ses("baslat");
+    }
+  }
+  O.katil = katil;
 
   // ---------- Güncelleme ----------
   function oynaGuncelle(dt) {
@@ -58,6 +75,7 @@
       return;
     }
     if (D.durak > 0) { D.durak--; O.oyuncular.forEach(function (o) { o.tamponla(); }); D.parcaGuncelle(dt * 0.25); D.kamera(0, O.oyuncular); return; }
+    katil();
     O.bolumSaat += dt;
     O.oyuncular.forEach(function (o) { o.kontrol(dt); });
     D.varliklar.forEach(function (v) { if (v.takim === "dusman") v.kontrol(dt, O.oyuncular); });
@@ -118,7 +136,7 @@
       case "baslik":
         if (!O.baslikArka) O.baslikArka = Arka.olustur(1, 2560);
         D.zaman += dt;
-        if (O.t > 0.4 && onay()) { ses("baslat"); O.yeniOyun(); gec("hikaye"); }
+        if (O.t > 0.4 && onay()) { var g2 = Gi.oyuncu(1); ses("baslat"); O.yeniOyun(1, !!(g2.baslatBas || g2.aBas)); gec("hikaye"); }
         break;
       case "hikaye": D.zaman += dt; if (O.t > 7.5 || (O.t > 0.8 && onay())) { gec("oyna"); ses("onay"); } break;
       case "oyna": oynaGuncelle(dt); break;
@@ -138,7 +156,7 @@
         if (O.t > 1.2) O.sonuc.sayac = Math.min(3, O.sonuc.sayac + dt * 1.5);
         if (O.t > 2.5 && onay()) {
           var no = O.bolum.no;
-          if (no < Bolumler.LISTE.length) { O.oyuncular.forEach(function (o) { o.yok = false; }); O.bolumBaslat(no + 1, O.oyuncular); gec("hikaye"); }
+          if (no < Bolumler.LISTE.length) { O.oyuncular.forEach(function (o) { if (o.hak > 0) o.yok = false; }); O.bolumBaslat(no + 1, O.oyuncular); gec("hikaye"); }
           else gec("final");
         }
         break;
@@ -196,8 +214,9 @@
       if (yanip()) P.yazi(c, "PRESS START", W / 2, 132, "#ffffff", { olcek: 2, hiza: "orta", kenar: "#000" });
       var dok = window.Dokunma && Dokunma.acik();
       P.yazi(c, dok ? "TAP TO START" : "1P: WASD MOVE  J PUNCH  K KICK  L JUMP", W / 2, 168, "#c9c3e6", { hiza: "orta", golge: "#000" });
-      P.yazi(c, dok ? "A+B: SPECIAL" : "J+K SPECIAL  BACK+ATTACK  P PAUSE", W / 2, 180, "#9a94b8", { hiza: "orta", golge: "#000" });
-      P.yazi(c, "(C) 2026 NEON FIST GAMES", W / 2, 202, "#5d5878", { hiza: "orta" });
+      P.yazi(c, dok ? "A+B: SPECIAL" : "2P: ARROWS  NUM1 PUNCH  NUM2 KICK  NUM3 JUMP", W / 2, 180, "#9a94b8", { hiza: "orta", golge: "#000" });
+      if (!dok) P.yazi(c, "2P PRESS NUM ENTER TO PLAY TOGETHER", W / 2, 192, "#ff9a80", { hiza: "orta", golge: "#000" });
+      P.yazi(c, "(C) 2026 NEON FIST GAMES", W / 2, 205, "#5d5878", { hiza: "orta" });
       return;
     }
     if (d === "hikaye") {
@@ -236,7 +255,8 @@
         P.yazi(c, "STAGE CLEAR!", W / 2, 30, "#ffe14d", { olcek: 3, hiza: "orta", kenar: "#3a1a00" });
         P.yazi(c, "TIME BONUS", 90, 80, "#c9c3e6"); P.yazi(c, Math.floor(s.sure * Math.min(1, k)), 300, 80, "#fff", { hiza: "sag" });
         P.yazi(c, "HEALTH BONUS", 90, 96, "#c9c3e6"); P.yazi(c, Math.floor(s.can * Math.max(0, Math.min(1, k - 1))), 300, 96, "#fff", { hiza: "sag" });
-        P.yazi(c, "SCORE", 90, 116, "#c9c3e6"); P.yazi(c, O.oyuncular[0].puan, 300, 116, "#ffe14d", { hiza: "sag" });
+        if (O.oyuncular.length > 1) O.oyuncular.forEach(function (p, i) { P.yazi(c, (p.no + 1) + "P SCORE", 90, 112 + i * 11, p.no ? "#ff9a80" : "#8fd8ff"); P.yazi(c, p.puan, 300, 112 + i * 11, "#ffe14d", { hiza: "sag" }); });
+        else { P.yazi(c, "SCORE", 90, 116, "#c9c3e6"); P.yazi(c, O.oyuncular[0].puan, 300, 116, "#ffe14d", { hiza: "sag" }); }
         if (k >= 2.5) {
           P.yazi(c, "RANK", W / 2 - 40, 146, "#c9c3e6", { olcek: 2 });
           P.yazi(c, s.not, W / 2 + 30, 140, s.not === "S" ? "#ffe14d" : "#7fe3ff", { olcek: 4, kenar: "#000" });
@@ -247,7 +267,8 @@
         P.yazi(c, "THE END", W / 2, 28, "#ffe14d", { olcek: 4, hiza: "orta", kenar: "#3a1a00" });
         var hf = Math.floor((O.t - 0.6) * 30);
         son.forEach(function (s, i) { var n = Math.max(0, Math.min(s.length, hf)); hf -= s.length + 5; P.yazi(c, s.slice(0, n), W / 2, 78 + i * 14, "#e8e4f4", { hiza: "orta" }); });
-        P.yazi(c, "FINAL SCORE  " + O.oyuncular[0].puan, W / 2, 148, "#7fe3ff", { olcek: 2, hiza: "orta", kenar: "#000" });
+        if (O.oyuncular.length > 1) O.oyuncular.forEach(function (p, i) { P.yazi(c, (p.no + 1) + "P " + p.isim + "  " + p.puan, W / 2, 140 + i * 20, p.no ? "#ff9a80" : "#7fe3ff", { olcek: 2, hiza: "orta", kenar: "#000" }); });
+        else P.yazi(c, "FINAL SCORE  " + O.oyuncular[0].puan, W / 2, 148, "#7fe3ff", { olcek: 2, hiza: "orta", kenar: "#000" });
         if (O.t > 4 && yanip()) P.yazi(c, "PRESS START", W / 2, 196, "#8a84a8", { hiza: "orta" });
       }
     }

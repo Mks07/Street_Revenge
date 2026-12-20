@@ -75,7 +75,7 @@
   function yuru(e, tx, tz, hiz) { return e.yuruYon(kamX(tx), sinir(tz, 0, D.ZM), hiz); }
   function jeton(e) {
     if (e.niyet === "saldir") return true;
-    if (window.Dusman.saldiranSay() < Sv.Z.saldiriMaks + (e.T.patron ? 1 : 0)) { e.niyet = "saldir"; e.saldirT = 0; return true; }
+    if (window.Dusman.saldiranSay() < window.Dusman.jetonMaks(e.T.patron)) { e.niyet = "saldir"; e.saldirT = 0; return true; }
     return false;
   }
   // Sıra: hareket adı, { ad, sabit } (dönmeden) ya da fonksiyon (p ile çağrılır)
