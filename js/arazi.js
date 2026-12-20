@@ -179,7 +179,8 @@
       }
       if (f < inis) t.carpti = false;
     } else if (t.tip === "bant") {
-      D.varliklar.forEach(function (v) { if (icinde(v, t) && v.y <= v.zemin + 1 && v.durum !== "tutuldu") v.x += (t.hiz || 40) * dt; });
+      // Ekrana giren düşman itilmez (dışarıda takılıp dalgayı kilitlemesin)
+      D.varliklar.forEach(function (v) { if (icinde(v, t) && v.y <= v.zemin + 1 && v.durum !== "tutuldu" && v.niyet !== "giris") v.x += (t.hiz || 40) * dt; });
       D.esyalar.forEach(function (e) { if (icinde(e, t)) e.x += (t.hiz || 40) * dt; });
     }
   }

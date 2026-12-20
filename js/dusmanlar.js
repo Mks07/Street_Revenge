@@ -118,6 +118,9 @@
     if (this.niyet === "giris") {
       // Ekrana gir
       var ic = Math.max(kx + 24, Math.min(kx + W - 24, this.x));
+      // Güvenlik: 5 sn içinde giremeyen (bant, engel) düşman ekranın kenarına alınır; yoksa dalga bitmez, kamera kilitli kalır
+      this.girisT = (this.girisT || 0) + dt;
+      if (this.girisT > 5 && this.yerdeMi() && !(window.Arazi && Arazi.zemin(ic, this.z) !== 0)) { this.x = ic; this.niyet = "cevre"; return; }
       this.yuruYon(ic, this.z, T.hiz);
       this.yon = dx > 0 ? 1 : -1;
       if (this.x > kx + 20 && this.x < kx + W - 20) this.niyet = "cevre";

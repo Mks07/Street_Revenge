@@ -218,6 +218,12 @@
     // Yürüyen bant iter (430-640, z 20-44, hız 45)
     p = bolumeGir(3, 0, 300); koy(p, 500, 30); var x0 = p.x; ilerle(60);
     ok(p.x - x0 > 35, "yürüyen bant taşır", Math.round(p.x - x0));
+    // Sağdan giren yavaş düşman bant yüzünden ekran dışında takılmaz (eski hata: 1. dalga bitmiyordu)
+    p = bolumeGir(3, 0, 150); koy(p, 300, 50); e = new Dusman("brick", 150 + 384 + 24, 30); D.varliklar.push(e); ilerle(60 * 6);
+    ok(e.niyet !== "giris" && e.x < 150 + 384, "giren düşman banttan ekrana girer", Math.round(e.x) + " " + e.niyet);
+    // Herhangi bir nedenle giremeyen düşman 5 sn sonra kenara alınır
+    e = new Dusman("rat", 150 + 384 + 24, 30); e.T = Object.assign({}, e.T, { hiz: 0 }); D.varliklar.push(e); ilerle(60 * 5.5);
+    ok(e.niyet !== "giris" && e.x < 150 + 384, "giremeyen düşman 5 sn sonra ekrana alınır", Math.round(e.x) + " " + e.niyet);
     // Dişli çarpar (1480-1760, z 50)
     p = bolumeGir(3, 0, 1400); koy(p, 1600, 50); can0 = p.can; ilerle(60 * 4);
     ok(p.can < can0, "dişli çarpar", can0 - p.can);
