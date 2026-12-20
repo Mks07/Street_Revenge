@@ -16,6 +16,8 @@
   var sahte = [{}, {}];     // test ve dokunma: oyuncu -> eylem -> true
   var onceki = [{}, {}];    // önceki adımdaki durum (basış anını bulmak için)
   var durum = [{}, {}];
+  var uzak = [null, null];  // çevrim içi: uzaktaki oyuncunun basılı tuşları (Cevrimici)
+  var uzakBas = [{}, {}];   // iki adım arasında basılıp bırakılan uzak tuşlar kaybolmasın
 
   function oyuncuMu(kod) {
     for (var o = 0; o < TUSLAR.length; o++) for (var k in TUSLAR[o]) if (TUSLAR[o][k].indexOf(kod) >= 0) return true;
@@ -41,11 +43,12 @@
     for (var o = 0; o < 2; o++) {
       var g = kol(o), d = {};
       EYLEMLER.forEach(function (e) {
-        var k = TUSLAR[o][e].some(function (c) { return basili[c]; }) || !!sahte[o][e] || !!(g && g[e]);
+        var k = TUSLAR[o][e].some(function (c) { return basili[c]; }) || !!sahte[o][e] || !!(g && g[e]) || !!(uzak[o] && uzak[o][e]) || !!uzakBas[o][e];
         d[e] = k;
         d[e + "Bas"] = k && !onceki[o][e];
       });
       onceki[o] = d;
+      uzakBas[o] = {};
       durum[o] = d;
     }
   }
@@ -55,6 +58,8 @@
     oyuncu: function (o) { return durum[o] || {}; },
     // Test: sahte tuş. Girdi.ayarla(0, "sag", true)
     ayarla: function (o, e, v) { sahte[o][e] = !!v; },
+    // Çevrim içi uzak oyuncu: d basılı tuşlar (null: bağlantı yok), bas bu arada basılanlar
+    uzak: function (o, d, bas) { uzak[o] = d || null; if (bas) for (var e in bas) if (bas[e]) uzakBas[o][e] = true; },
     temizle: function () { sahte = [{}, {}]; basili = {}; }
   };
 

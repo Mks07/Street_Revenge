@@ -10,7 +10,7 @@ Plan bitti (aşama 1-10): 8 bölüm (11 sahne kısmı), 10 sıradan düşman tü
 SHADOW, DUKE + DASH, DOPPEL, VICTOR KANE), arazi ve tehlikeler, iki oyunculu ortak oyun, müzik (14 parça) ve hava efektleri, dokunmatik düğmeler (yalnız 1P),
 menüler (karakter ve bölüm seçimi, alıştırma, ayarlar, puan tablosu, jenerik), zorluk, kayıt ve CONTINUE, görev başlıkları ve portreli konuşmalar.
 Aşama 10: bölüm botu 8 bölümü 3 zorlukta bitirir; bulunan donma hataları düzeltildi, patronlar dengelendi (aşağıda "Denge"). Sırada Vercel linki.
-Vercel linki en sonda konuşulacak.
+Çevrim içi iki oyuncu (2026-12-20, kod ve testler hazır; Vercel ve Upstash kurulumu bekliyor): ev sahibi oyunu çalıştırır, katılan görüntüyü alır, tuşunu gönderir. `docs/CEVRIMICI.md`.
 Kullanıcı kararı (2026-12-20): tür örneği videosundan şu mekanik fikirlerin hepsi alınacak (bölüm, hikâye ve görünüş kopyalanmadan):
 katlı bölümler (merdiven, balkon, platform), tehlikeler (çukur/su, diken, dişli, kapanan kapı, hareketli platform), hareketli sahneler
 (tren, gemi güvertesi, asansör, çatıda helikopter), karanlık bölüm (yanıp sönen ışık), kapıdan çıkan düşmanlar, portreli konuşma ekranları
@@ -41,14 +41,18 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 | `js/bolumler.js` | Bölüm verisi, dalgalar, kamera kilidi (`Bolumler`) |
 | `js/hud.js` | Can, puan, süre, düşman ve patron çubuğu (`Hud`) |
 | `js/kayit.js` | Tarayıcı kaydı (localStorage "sr-kayit"): açılan bölümler, CONTINUE, puan tablosu, ayarlar; zorluk tablosu ve uygulanması (`Kayit`) |
+| `js/cevrimici.js` | Çevrim içi: WebRTC bağlantısı, oda kodu, tuş gönderme, ekran ve ses akışı (`Cevrimici`); ağa çıkan tek oyun dosyası |
 | `js/konusma.js` | Görev hedefleri, bölüm başı ve final konuşmaları; portreli konuşma kutusu (`Konusma`) |
 | `js/menu.js` | Ana menü, karakter, zorluk, bölüm seçimi, ayarlar, kontroller, puan tablosu, isim girişi, konuşma ve jenerik ekranları (`Menu`); oyun.js bu ekranları `Menu.EKRAN` ile çağırır |
 | `js/oyun.js` | Durum makinesi ve çizim sırası (`Oyun`) |
 | `tests/calistir.sh`, `tests/test.js`, `tests/dusman-test.js`, `tests/bolum-bot.js` | Başsız Edge testi, bot oyuncu, ekran görüntüsü; düşman ve patron dengesi; 8 bölümü 3 zorlukta oynayan bot |
+| `api/oda.js` | Vercel Function: çevrim içi oda kodu ve bağlantı bilgisi (tanıştırma); oyunun parçası değil |
+| `tests/ag-test.js`, `tests/ag-sahte.js` | Ağ testi: sunucu kuralları (sahte Redis) ve aynı sayfada gerçek WebRTC bağlantısı |
 
 ## Kurallar
 
 - ES module, `import`, `fetch`, CDN, dış yazı tipi, hazır görsel ya da ses dosyası yok. Her şey kodla çizilir ve üretilir.
+  Tek istisna çevrim içi oyun: `js/cevrimici.js` (`/api/oda` ve WebRTC). Oyun onsuz, `file://` ile de çalışır.
 - Karakterler, adlar, bölüm görselleri ve müzik özgündür; var olan hiçbir oyunun karakterine, sprite'ına ya da müziğine benzemez.
 - Çizim yalnız tam sayı `fillRect` (Piksel yardımcıları): kenar yumuşatma yok. Mantıksal ekran 384x216.
 - Mantık yalnız `Motor` adımıyla ilerler (deterministik test). Dünya koordinatı: ekranY = `Dunya.ZU + z - y`.
@@ -69,6 +73,7 @@ Müzik ölçümü (ses kartı gerekmez; sonuç konsolda): `TEST_JS=tests/muzik-o
 `msedge --headless=new --enable-logging=stderr --v=0 "file:///<TEST_OUT>/test.html#x"` çıktısında `MZ` satırları (tepe, ortalama, saniye saniye düzey).
 Efekt görüntüleri: `shot-yagmur shot-ko shot-hits`.
 Menü görüntüleri: `shot-menu shot-karakter shot-zorluk shot-secim shot-ayarlar shot-kontroller shot-gorev shot-konusma shot-konusma2 shot-egitim shot-duraklat shot-skorlar shot-isim shot-jenerik shot-jenerik2`.
+Ağ: `bash tests/calistir.sh ag` (sonuç `SRAG` satırları); ekranlar `shot-online shot-oda shot-katil shot-baglan shot-onlinemenu shot-misafir`. Ayrıntı `docs/CEVRIMICI.md`.
 Testler başta `Kayit.sifirla()` çağırır: profil klasörü kalıcıdır, eski kayıt sonucu değiştirmesin.
 telefon: `WS=844,390 bash tests/calistir.sh shot-dokunma`. Çıktılar `%TEMP%\street-revenge-test`.
 
@@ -88,12 +93,13 @@ Kamera en gerideki oyuncuyu ekrandan atmaz (`Dunya.kamera`). İki oyuncuda aynı
 
 ## Menü akışı
 
-Başlık → ana menü (1 PLAYER, 2 PLAYERS, CONTINUE, STAGE SELECT, TRAINING, RANKING, OPTIONS, CREDITS) → karakter (iki oyuncu aynı kardeşi seçemez)
+Başlık → ana menü (1 PLAYER, 2 PLAYERS, ONLINE, CONTINUE, STAGE SELECT, TRAINING, RANKING, OPTIONS, CREDITS) → karakter (iki oyuncu aynı kardeşi seçemez)
 → zorluk (EASY 5 hak, NORMAL, HARD; `Kayit.ZORLUK` → `Savas.Z`) → görev ekranı (MISSION, OBJECTIVE) → portreli konuşma (Enter atlar, J ilerler) → oyun.
 Bölüm bitince sonraki bölüm açılır ve CONTINUE oraya yazılır; oyun bitince (GAME OVER) CONTINUE o bölümden sürer. Puan tabloya girerse 3 harfli isim.
 8. bölümden sonra: final konuşması → THE END → jenerik → puan tablosu. Duraklat: RESUME / QUIT TO MENU.
 Alıştırma: 1. bölüm sokağı, süre ve dalga yok, can tükenmez; Enter sıradaki düşman türünü getirir (`Oyun.egitimBaslat`).
 Ayarlar: zorluk, müzik ve efekt sesi (0-10), kan, kontroller, kaydı silme (iki basış).
+ONLINE (yalnız web adresinden): HOST GAME → oda kodu → 2P bağlanınca ana menü ("START ONLINE GAME"); JOIN GAME → 4 harf → ev sahibinin ekranı (`docs/CEVRIMICI.md`).
 
 ## Denge (aşama 10)
 

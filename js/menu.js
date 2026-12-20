@@ -47,9 +47,13 @@
 
   // ---------- Ana menü ----------
   function menuSatirlari() {
-    var K = window.Kayit.veri, l = [
+    var K = window.Kayit.veri, cv = window.Cevrimici, l;
+    // Çevrim içi ev sahibi bağlıyken 2P uzaktadır: tek "başla" satırı ve ayrılma
+    if (cv && cv.evBagli()) l = [{ ad: "START ONLINE GAME", f: function () { karakterAc({ iki: true, bolum: 1 }); } }];
+    else l = [
       { ad: "1 PLAYER", f: function () { karakterAc({ iki: false, bolum: 1 }); } },
-      { ad: "2 PLAYERS", f: function () { karakterAc({ iki: true, bolum: 1 }); } }
+      { ad: "2 PLAYERS", f: function () { karakterAc({ iki: true, bolum: 1 }); } },
+      { ad: "ONLINE", f: function () { M.online.sec = 0; gec("online"); } }
     ];
     if (K.devam) l.push({ ad: "CONTINUE  STAGE " + K.devam.no, f: function () { karakterAc({ iki: (K.devam.kar || []).length > 1, bolum: K.devam.no, karlar: K.devam.kar }); } });
     l.push({ ad: "STAGE SELECT", f: function () { M.bolumSec = Math.max(1, K.acik) - 1; gec("secim"); } });
@@ -57,6 +61,7 @@
     l.push({ ad: "RANKING", f: function () { M.skorDonus = "menu"; M.vurgu = -1; gec("skorlar"); } });
     l.push({ ad: "OPTIONS", f: function () { M.ayarSec = 0; M.sifirOnay = false; gec("ayarlar"); } });
     l.push({ ad: "CREDITS", f: function () { M.jenerikDonus = "menu"; jenerikAc(false); } });
+    if (cv && cv.evBagli()) l.push({ ad: "LEAVE ONLINE", f: function () { cv.kapat(); M.sec = 0; } });
     return l;
   }
   function gec(d) { O().gec(d); }
@@ -79,9 +84,170 @@
       var deg = function (r) { return ["#fff6a8", "#ffe14d", "#ffc22e", "#ff9a1f", "#ff6a1a", "#e8401c", "#b82618"][r]; };
       P.yazi(c, "STREET REVENGE", W / 2, 14, deg, { olcek: 3, hiza: "orta", kenar: "#1a0606" });
       P.yazi(c, "RISE OF THE DRAGONS", W / 2, 40, "#7fe3ff", { hiza: "orta", golge: "#000" });
-      liste(c, menuSatirlari(), M.sec, 64, 15);
+      var cv = window.Cevrimici;
+      if (cv && cv.evBagli()) P.yazi(c, "ONLINE: 2P CONNECTED  PING " + cv.ping() + " MS", W / 2, 52, "#9ef01a", { hiza: "orta", golge: "#000" });
+      else if (cv && cv.rol() === "ev" && cv.durum() === "koptu") P.yazi(c, "ONLINE: 2P LEFT", W / 2, 52, "#ff6a6a", { hiza: "orta", golge: "#000" });
+      liste(c, menuSatirlari(), M.sec, cv && cv.evBagli() ? 70 : 62, 14);
       var z = window.Kayit.zorluk().ad;
       P.yazi(c, "J / ENTER: SELECT   K / ESC: BACK   " + z, W / 2, 204, "#6d6880", { hiza: "orta", golge: "#000" });
+    }
+  };
+
+  // ---------- Çevrim içi (js/cevrimici.js) ----------
+  // Ev sahibi oyunu çalıştırır, katılan (misafir) onun ekranını görür ve 2P'yi oynar. Ayrıntı: docs/CEVRIMICI.md
+  function Cv() { return window.Cevrimici; }
+  var KOD_HARF = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  var HATA_YAZI = {
+    "oda-yok": "ROOM NOT FOUND. CHECK THE CODE.", dolu: "THIS ROOM IS ALREADY FULL.", sure: "THE ROOM CLOSED (10 MINUTES).",
+    baglanamadi: "COULD NOT CONNECT. THE NETWORK MAY BLOCK IT.", "cok-istek": "TOO MANY TRIES. WAIT A MINUTE.",
+    "veritabani-yok": "ONLINE SERVER IS NOT READY.", baglanti: "CONNECTION LOST.", sessiz: "CONNECTION LOST.", kapandi: "THE OTHER PLAYER LEFT.",
+    ayrildi: "THE OTHER PLAYER LEFT."
+  };
+  function hataYazi(h) { return HATA_YAZI[h] || "NETWORK ERROR. TRY AGAIN."; }
+  M.online = { sec: 0, kod: [0, 0, 0, 0], i: 0, yazilan: [] };
+  // Bilgisayarda kod harfleri klavyeden de yazılır (telefonda yukarı / aşağı)
+  window.addEventListener("keydown", function (e) {
+    var Oy = O();
+    if (!Oy || Oy.durum !== "katil") return;
+    if (/^Key[A-Z]$/.test(e.code) && KOD_HARF.indexOf(e.code.slice(3)) >= 0) M.online.yazilan.push(e.code.slice(3));
+    else if (e.code === "Backspace") M.online.yazilan.push("<");
+  });
+
+  M.EKRAN.online = {
+    guncelle: function () {
+      var cv = Cv(), acik = cv && cv.kullanilabilir(), n = acik ? 3 : 1;
+      M.online.sec = acik ? yukariAsagi(M.online.sec, n) : 0;
+      if (O().t < 0.15) return;
+      if (onay()) {
+        ses("onay");
+        var s = acik ? M.online.sec : 2;
+        if (s === 0) { cv.evAc(); gec("oda"); }
+        else if (s === 1) { M.online.kod = [0, 0, 0, 0]; M.online.i = 0; M.online.yazilan = []; gec("katil"); }
+        else gec("menu");
+      } else if (geri()) { ses("sec"); gec("menu"); }
+    },
+    ciz: function (c) {
+      var cv = Cv(), acik = cv && cv.kullanilabilir();
+      arka(c, 0.75);
+      baslik(c, "ONLINE", 20);
+      P.yazi(c, "PLAY WITH A FRIEND ON ANOTHER DEVICE", W / 2, 46, "#7fe3ff", { hiza: "orta", golge: "#000" });
+      if (!acik) {
+        P.yazi(c, "ONLINE WORKS ONLY FROM THE WEB LINK", W / 2, 84, "#ff9a80", { hiza: "orta", golge: "#000" });
+        P.yazi(c, "(NOT WHEN THE FILE IS OPENED DIRECTLY)", W / 2, 98, "#9a94b8", { hiza: "orta", golge: "#000" });
+        liste(c, [{ ad: "BACK" }], 0, 130, 15);
+      } else {
+        liste(c, [{ ad: "HOST GAME" }, { ad: "JOIN GAME" }, { ad: "BACK" }], M.online.sec, 80, 18);
+        P.yazi(c, "HOST: YOU PLAY 1P AND GET A ROOM CODE.", W / 2, 150, "#9a94b8", { hiza: "orta", golge: "#000" });
+        P.yazi(c, "JOIN: ENTER THE CODE AND PLAY 2P.", W / 2, 162, "#9a94b8", { hiza: "orta", golge: "#000" });
+      }
+      P.yazi(c, "J: SELECT   K: BACK", W / 2, 204, "#6d6880", { hiza: "orta", golge: "#000" });
+    }
+  };
+
+  // Ev sahibi: oda kodu ve bekleme; 2P bağlanınca ana menü (2P her oyuna kendiliğinden katılır)
+  M.EKRAN.oda = {
+    guncelle: function () {
+      var cv = Cv(), d = cv.durum();
+      if (d === "bagli") { ses("baslat"); M.sec = 0; gec("menu"); return; }
+      if (O().t > 0.3 && (geri(0) || ((d === "hata" || d === "koptu") && onay(0)))) { ses("sec"); cv.kapat(); gec("online"); }
+    },
+    ciz: function (c) {
+      var cv = Cv(), b = cv.b, d = cv.durum();
+      arka(c, 0.8);
+      baslik(c, "HOST GAME", 20);
+      if (d === "hazirlaniyor") P.yazi(c, "CREATING ROOM" + ".".repeat(1 + Math.floor(O().t * 3) % 3), W / 2, 96, "#c9c3e6", { hiza: "orta" });
+      else if (d === "bekliyor" || d === "baglaniyor") {
+        P.yazi(c, "ROOM CODE", W / 2, 50, "#c9c3e6", { hiza: "orta" });
+        P.kutu(c, W / 2 - 70, 62, 140, 40, "rgba(0,0,0,0.5)");
+        P.yazi(c, b.kod.split("").join(" "), W / 2, 70, "#ffe14d", { olcek: 4, hiza: "orta", kenar: "#3a1a00" });
+        P.yazi(c, "TELL PLAYER 2 THIS CODE.", W / 2, 116, "#7fe3ff", { hiza: "orta", golge: "#000" });
+        P.yazi(c, "THEY OPEN THE SAME LINK: ONLINE > JOIN GAME", W / 2, 128, "#9a94b8", { hiza: "orta", golge: "#000" });
+        if (yanip()) P.yazi(c, d === "baglaniyor" ? "CONNECTING..." : "WAITING FOR PLAYER 2...", W / 2, 150, "#ffffff", { hiza: "orta", golge: "#000" });
+        P.yazi(c, "KEEP THIS PAGE OPEN AND ON SCREEN WHILE YOU PLAY", W / 2, 176, "#ff9a80", { hiza: "orta", golge: "#000" });
+      } else P.yazi(c, hataYazi(b && b.hata), W / 2, 96, "#ff6a6a", { hiza: "orta", golge: "#000" });
+      P.yazi(c, d === "hata" || d === "koptu" ? "J: OK" : "K: CANCEL", W / 2, 204, "#6d6880", { hiza: "orta", golge: "#000" });
+    }
+  };
+
+  // Katılan: 4 harfli kod
+  M.EKRAN.katil = {
+    guncelle: function () {
+      var q = M.online, h = q.kod;
+      if (O().t < 0.2) { q.yazilan = []; return; }
+      if (q.yazilan.length) {
+        // Klavyeden yazılan harf: aynı adımdaki oyun tuşu (J, K, A, D ...) sayılmaz
+        q.yazilan.splice(0).forEach(function (x) {
+          if (x === "<") { if (q.i > 0) q.i--; }
+          else if (q.i < 4) { h[q.i] = KOD_HARF.indexOf(x); q.i++; }
+        });
+        ses("sec");
+      } else {
+        if (bas("yukari")) { h[q.i] = (h[q.i] + 1) % KOD_HARF.length; ses("sec"); }
+        if (bas("asagi")) { h[q.i] = (h[q.i] + KOD_HARF.length - 1) % KOD_HARF.length; ses("sec"); }
+        if (onay() || bas("sag")) { ses("onay"); q.i++; }
+        else if (bas("sol") && q.i > 0) { q.i--; ses("sec"); }
+        else if (geri()) { ses("sec"); if (q.i > 0) q.i--; else { gec("online"); return; } }
+      }
+      if (q.i >= 4) { q.i = 3; Cv().katilAc(h.map(function (k) { return KOD_HARF[k]; }).join("")); gec("baglan"); }
+    },
+    ciz: function (c) {
+      var q = M.online;
+      arka(c, 0.85);
+      baslik(c, "JOIN GAME", 20);
+      P.yazi(c, "ENTER THE ROOM CODE", W / 2, 52, "#c9c3e6", { hiza: "orta" });
+      for (var i = 0; i < 4; i++) {
+        var x = W / 2 - 45 + i * 30, aktif = i === q.i;
+        P.kutu(c, x - 10, 72, 24, 30, aktif ? "rgba(255,225,77,0.2)" : "rgba(0,0,0,0.4)");
+        if (i <= q.i) P.yazi(c, KOD_HARF[q.kod[i]], x + 2, 77, aktif ? "#ffe14d" : "#ffffff", { olcek: 3, hiza: "orta" });
+        else P.kutu(c, x - 4, 96, 12, 2, "#c9c3e6");  // henüz yazılmamış harf
+        if (aktif && yanip(4)) for (var u = 0; u < 3; u++) { P.kutu(c, x + 1 - u, 64 + u, 1 + u * 2, 1, "#ffe14d"); P.kutu(c, x + 1 - u, 110 - u, 1 + u * 2, 1, "#ffe14d"); }
+      }
+      P.yazi(c, "TYPE THE LETTERS, OR UP / DOWN AND J", W / 2, 128, "#9a94b8", { hiza: "orta", golge: "#000" });
+      P.yazi(c, "YOU PLAY 2P. THE HOST'S SCREEN COMES TO YOU.", W / 2, 150, "#7fe3ff", { hiza: "orta", golge: "#000" });
+      P.yazi(c, "J: NEXT   K: BACK", W / 2, 204, "#6d6880", { hiza: "orta", golge: "#000" });
+    }
+  };
+
+  // Katılan: bağlanıyor; bağlanınca oyunu izle ve oyna
+  M.EKRAN.baglan = {
+    guncelle: function () {
+      var cv = Cv(), d = cv.durum();
+      if (d === "bagli") { ses("baslat"); gec("misafir"); return; }
+      if (O().t > 0.3 && (geri() || ((d === "hata" || d === "koptu") && onay()))) { ses("sec"); cv.kapat(); M.online.i = 0; gec("katil"); }
+    },
+    ciz: function (c) {
+      var cv = Cv(), d = cv.durum(), b = cv.b;
+      arka(c, 0.85);
+      baslik(c, "JOIN GAME", 20);
+      P.yazi(c, "ROOM " + (b && b.kod || ""), W / 2, 56, "#ffe14d", { olcek: 2, hiza: "orta", kenar: "#000" });
+      if (d === "hata" || d === "koptu") P.yazi(c, hataYazi(b && b.hata), W / 2, 100, "#ff6a6a", { hiza: "orta", golge: "#000" });
+      else P.yazi(c, "CONNECTING" + ".".repeat(1 + Math.floor(O().t * 3) % 3), W / 2, 100, "#c9c3e6", { hiza: "orta" });
+      P.yazi(c, d === "hata" || d === "koptu" ? "J: TRY AGAIN" : "K: CANCEL", W / 2, 204, "#6d6880", { hiza: "orta", golge: "#000" });
+    }
+  };
+
+  // Katılan oyun sırasında: tuşlar gider, görüntü gelir. P'yi basılı tutmak (1,5 sn) çıkar.
+  M.EKRAN.misafir = {
+    guncelle: function (dt) {
+      var cv = Cv(), d = cv.durum();
+      cv.misafirAdim();
+      var p = Gi.oyuncu(0).dur || Gi.oyuncu(1).dur;
+      M.online.cikT = p ? (M.online.cikT || 0) + dt : 0;
+      if (M.online.cikT > 1.5 || (d !== "bagli" && O().t > 0.3 && onay())) { M.online.cikT = 0; cv.kapat(); M.sec = 0; gec("menu"); }
+    },
+    ciz: function (c) {
+      var cv = Cv(), d = cv.durum();
+      if (!cv.misafirCiz(c)) { c.fillStyle = "#000"; c.fillRect(0, 0, W, H); if (d === "bagli") P.yazi(c, "WAITING FOR THE HOST'S SCREEN...", W / 2, 100, "#c9c3e6", { hiza: "orta" }); }
+      if (d !== "bagli") {
+        karart(c, 0.7);
+        P.yazi(c, "CONNECTION LOST", W / 2, 80, "#ff6a6a", { olcek: 2, hiza: "orta", kenar: "#000" });
+        P.yazi(c, hataYazi(cv.b && cv.b.hata), W / 2, 104, "#c9c3e6", { hiza: "orta", golge: "#000" });
+        if (yanip()) P.yazi(c, "PRESS START", W / 2, 140, "#ffffff", { hiza: "orta", golge: "#000" });
+      } else if (M.online.cikT > 0.15) {
+        P.kutu(c, W / 2 - 60, 196, 120, 12, "rgba(0,0,0,0.7)");
+        P.kutu(c, W / 2 - 58, 198, Math.round(116 * Math.min(1, M.online.cikT / 1.5)), 8, "#ff6a6a");
+        P.yazi(c, "LEAVING...", W / 2, 186, "#ffffff", { hiza: "orta", golge: "#000" });
+      }
     }
   };
 
@@ -93,6 +259,8 @@
   };
   function karakterAc(o) {
     var karlar = o.karlar || [];
+    // Çevrim içi ev sahibi bağlıyken 2P (uzaktaki oyuncu) her oyuna katılır
+    if (window.Cevrimici && Cevrimici.evBagli() && !o.egitim) o.iki = true;
     M.secim = {
       iki: o.iki, bolum: o.bolum || 1, egitim: !!o.egitim,
       o: [{ var: true, imlec: KAR.indexOf(karlar[0] || "alex"), tamam: false },

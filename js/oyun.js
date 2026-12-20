@@ -13,7 +13,7 @@
   function onay() { return bas("baslat") || bas("a"); }
 
   // Telefonda dokunmatik düğmeler: oyunda ve menülerde görünür
-  var DOKUNMA_DURUM = { oyna: 1, duraklat: 1, menu: 1, karakter: 1, zorluk: 1, secim: 1, ayarlar: 1, kontroller: 1, skorlar: 1, isim: 1, konusma: 1 };
+  var DOKUNMA_DURUM = { oyna: 1, duraklat: 1, menu: 1, karakter: 1, zorluk: 1, secim: 1, ayarlar: 1, kontroller: 1, skorlar: 1, isim: 1, konusma: 1, online: 1, oda: 1, katil: 1, baglan: 1, misafir: 1 };
   function gec(d) {
     O.durum = d; O.t = 0; O.durakSec = 0;
     if (window.Dokunma) Dokunma.goster(!!DOKUNMA_DURUM[d]);
@@ -172,7 +172,7 @@
   function muzikSec() {
     if (!window.Muzik) return;
     var d = O.durum, b = O.bolum, ad = null;
-    var MENU = { baslik: 1, menu: 1, karakter: 1, zorluk: 1, secim: 1, ayarlar: 1, kontroller: 1, skorlar: 1, isim: 1 };
+    var MENU = { baslik: 1, menu: 1, karakter: 1, zorluk: 1, secim: 1, ayarlar: 1, kontroller: 1, skorlar: 1, isim: 1, online: 1, oda: 1, katil: 1, baglan: 1 };
     if (MENU[d]) ad = "baslik";
     else if (d === "jenerik" || (d === "konusma" && window.Menu && Menu.konusmaSonra === "final")) ad = "son";
     else if (O.egitim && (d === "oyna" || d === "duraklat")) ad = "b2";
@@ -266,6 +266,10 @@
     if (window.Hava) Hava.flasCiz(c);
     if (hudYok) return;
     Hud.ciz(c, O);
+    // Çevrim içi ev sahibi: bağlantı göstergesi (görüntüyle katılana da gider)
+    var cv = window.Cevrimici, cr = cv && cv.rol();
+    if (cr === "ev" && cv.durum() === "bagli") P.yazi(c, "ONLINE " + cv.ping() + "MS", W - 3, 208, cv.ping() > 150 ? "#ff9a80" : "#5d8a5a", { hiza: "sag", golge: "#000" });
+    else if (cr === "ev" && cv.durum() === "koptu" && yanip(2)) P.yazi(c, "2P CONNECTION LOST", W / 2, 196, "#ff6a6a", { hiza: "orta", golge: "#000" });
     if (O.egitim) { P.kutu(c, 0, 25, W, 11, "rgba(8,6,16,0.6)"); P.yazi(c, "TRAINING   ENTER: NEXT ENEMY   P: MENU", W / 2, 27, "#9ef01a", { hiza: "orta", golge: "#000" }); }
     if (O.koYazi > 0) { c.globalAlpha = Math.min(1, O.koYazi * 2); P.yazi(c, "K.O.!", W / 2, 78, "#ffe14d", { olcek: 5, hiza: "orta", kenar: "#3a1a00" }); c.globalAlpha = 1; }
     if (O.perde > 0) karart(c, Math.min(1, O.perde));

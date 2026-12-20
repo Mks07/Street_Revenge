@@ -17,6 +17,20 @@ export TJ="${TEST_JS:-tests/test.js}"
 perl -0pe 's#<head>#<head><base href="$ENV{ROOT_URL}"><script>window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" "+s+":"+l)};(function(){var o=console.error;console.error=function(){__errs.push([].slice.call(arguments).map(String).join(" "));o.apply(console,arguments)}})();</script>#; s#<script src="js/oyun.js"></script>#<script>Motor.baslat=function(g,c){Motor.kur(g,c)};</script><script src="js/oyun.js"></script><script src="$ENV{TJ}"></script>#' "$ROOT/index.html" > "$OUT/test.html"
 URL="file:///$(cygpath -m "$OUT")/test.html"
 OPT=(--headless=new --disable-gpu --no-first-run --disable-extensions --disable-sync --disable-background-networking "--user-data-dir=$(cygpath -w "$OUT")\temizprofil")
+# Ağ testi: gerçek zamanlı (WebRTC); sonuç konsoldan "SRAG" satırlarıyla okunur, BITTI gelince tarayıcı kapatılır
+if [ "$1" = ag ]; then
+  export TJ='tests/ag-sahte.js"></script><script src="api/oda.js"></script><script src="tests/ag-test.js'
+  perl -0pe 's#<head>#<head><base href="$ENV{ROOT_URL}"><script>window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" "+s+":"+l)};</script>#; s#<script src="js/oyun.js"></script>#<script>Motor.baslat=function(g,c){Motor.kur(g,c)};</script><script src="js/oyun.js"></script><script src="$ENV{TJ}"></script>#' "$ROOT/index.html" > "$OUT/ag.html"
+  LOG="$OUT/ag-log.txt"; : > "$LOG"
+  "$EDGE" "${OPT[@]}" --enable-logging=stderr --v=0 --remote-debugging-port=0 --autoplay-policy=no-user-gesture-required "file:///$(cygpath -m "$OUT")/ag.html#test" 2> "$LOG" > /dev/null &
+  PID=$!
+  for i in $(seq 1 90); do sleep 1; grep -q "SRAG BITTI" "$LOG" && break; done
+  # Yalnız bu testin başlattığı Edge süreç ağacı kapatılır
+  WPID=$(cat /proc/$PID/winpid 2>/dev/null); [ -n "$WPID" ] && taskkill //PID "$WPID" //T //F >/dev/null 2>&1; kill $PID 2>/dev/null
+  perl -ne 'print "$1\n" if /"SRAG (.*?)", source/' "$LOG" | tee "$OUT/ag-sonuc.txt"
+  if grep -q "^HATA" "$OUT/ag-sonuc.txt" || ! grep -q "^BITTI" "$OUT/ag-sonuc.txt"; then echo "SONUÇ: KALDI"; exit 1; fi
+  echo "SONUÇ: GEÇTİ"; exit 0
+fi
 if [ "$1" = test ]; then
   timeout 300 "$EDGE" "${OPT[@]}" --timeout=240000 --dump-dom "$URL#test${TEST_ARG:+-$TEST_ARG}" 2>/dev/null > "$OUT/dom.html"
   perl -0ne 'print "$1\n" if /<pre id="SONUC">(.*?)<\/pre>/s' "$OUT/dom.html" | tee "$OUT/sonuc.txt"

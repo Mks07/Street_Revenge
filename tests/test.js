@@ -621,6 +621,13 @@
     isim: function () { Kayit.sifirla(); var p = oyunaGir(true); p.puan = 54321; Menu.oyunSonu(3); ilerle(30); bas("yukari"); bas("a"); ilerle(10); },
     jenerik: function () { Menu.jenerikDonus = "menu"; Menu.jenerikAc(false); ilerle(60 * 9); },
     jenerik2: function () { Menu.jenerikDonus = "menu"; Menu.jenerikAc(false); ilerle(60 * 50); },
+    // Çevrim içi ekranlar (file:// açılışta ağ kapalı: bağlantı durumu elle verilir)
+    online: function () { Cevrimici.kullanilabilir = function () { return true; }; Oyun.gec("online"); ilerle(20); },
+    oda: function () { Cevrimici.b = { rol: "ev", durum: "bekliyor", kod: "KMRT", ping: 0 }; Oyun.gec("oda"); ilerle(20); },
+    katil: function () { Menu.online.kod = [9, 4, 18, 2]; Menu.online.i = 2; Oyun.gec("katil"); ilerle(20); },
+    baglan: function () { Cevrimici.b = { rol: "misafir", durum: "hata", hata: "oda-yok", kod: "KMRT" }; Oyun.gec("baglan"); ilerle(20); },
+    onlinemenu: function () { Cevrimici.b = { rol: "ev", durum: "bagli", kod: "KMRT", ping: 42 }; Menu.ac(); ilerle(20); },
+    misafir: function () { Cevrimici.b = { rol: "misafir", durum: "koptu", hata: "ayrildi", kod: "KMRT" }; Oyun.gec("misafir"); ilerle(20); },
     // Aşama 8: hava ve vuruş efektleri
     yagmur: function () { var p = oyunaGir(true); ilerle(150); },
     ko: function () {
