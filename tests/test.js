@@ -24,12 +24,19 @@
   }
 
   function testler() {
-    // Açılış akışı
+    // Temiz kayıtla başla (profil klasörü çalıştırmalar arasında kalır)
+    Kayit.sifirla();
+    // Açılış akışı: logo, başlık, menü, karakter, zorluk, görev, konuşma, oyun
     ok(Oyun.durum === "logo", "logo ile açılır");
     ilerle(190);
     ok(Oyun.durum === "baslik", "başlığa geçer", Oyun.durum);
-    bas("baslat"); ok(Oyun.durum === "hikaye", "START ile bölüm girişi", Oyun.durum);
-    ilerle(60); bas("baslat"); ok(Oyun.durum === "oyna", "girişi atla, oyun başlar", Oyun.durum);
+    bas("baslat"); ok(Oyun.durum === "menu", "START ile ana menü", Oyun.durum);
+    ilerle(20); bas("a"); ok(Oyun.durum === "karakter", "1 PLAYER: karakter seçimi", Oyun.durum);
+    ilerle(20); bas("sag"); bas("a"); ok(Oyun.durum === "zorluk", "DANIEL seçilir, zorluk ekranı", Oyun.durum);
+    ilerle(20); bas("a"); ok(Oyun.durum === "hikaye" && Oyun.oyuncular[0].kar === "daniel" && Oyun.oyuncular.length === 1, "zorluk seçilir, görev ekranı", Oyun.durum + " " + Oyun.oyuncular[0].kar);
+    ilerle(60); bas("baslat"); ok(Oyun.durum === "konusma" && Konusma.liste.length === 3, "görevden sonra portreli konuşma (tek oyuncuda 2P satırı atlanır)", Oyun.durum + " " + Konusma.liste.length);
+    ilerle(20); bas("a"); ilerle(200); bas("a"); ok(Konusma.i === 1, "J satırı tamamlar / ilerler", Konusma.i);
+    bas("baslat"); ilerle(2); ok(Oyun.durum === "oyna", "ENTER konuşmayı atlar, oyun başlar", Oyun.durum);
 
     // Hareket ve derinlik
     var p = oyunaGir(true), x0 = p.x;
@@ -146,6 +153,8 @@
     ok(e.silah && e.silah.tip === "zincir", "düşman yerdeki silahı alır", Math.round(i / 60) + " sn");
 
     // Yapay zekâ: aynı anda en çok 2 saldıran
+    // Sonuç rastgeleliğe bağlı: sabit tohumla her çalıştırmada aynı
+    var asilRastgele = Math.random, tohum = 777; Math.random = function () { tohum = (tohum * 1103515245 + 12345) % 2147483648; return tohum / 2147483648; };
     p = oyunaGir(true); p.can = p.canMaks = 9999;
     ["rat", "rat", "spike", "brick", "rat"].forEach(function (t, k) { var d = new Dusman(t, D.kam.x + (k % 2 ? 360 : 30), 10 + k * 10); D.varliklar.push(d); });
     var enCok = 0, iki = { sag: 0, sol: 0 };
@@ -158,6 +167,7 @@
     ok(enCok <= 2, "aynı anda en çok 2 düşman saldırır", enCok);
     ok(p.can < 9999, "düşmanlar saldırır", 9999 - p.can);
     ok(iki.sag > 300, "düşmanlar iki yandan çevreler", "600 karenin " + iki.sag + " karesinde iki yanda düşman");
+    Math.random = asilRastgele;
 
     // Arazi (aşama 6)
     araziTestleri();
@@ -165,6 +175,8 @@
     ikiOyuncuTestleri();
     // Müzik, hava, cila (aşama 8)
     cilaTestleri();
+    // Menüler, kayıt, alıştırma, puan tablosu (aşama 9)
+    menuTestleri();
 
     // Bot 1. bölümü oynar
     bot();
@@ -255,7 +267,10 @@
     // Bölüm sonu -> sonraki bölüm
     p = bolumeGir(1, 0, 0); Oyun.bolum.bitti = true; ilerle(60 * 3); ilerle(60 * 3); bas("baslat");
     ok(Oyun.durum === "hikaye" && Oyun.bolum.no === 2, "bölüm sonunda sonraki bölüme geçer", Oyun.durum + " " + Oyun.bolum.no);
+    ok(Kayit.veri.acik >= 2 && Kayit.veri.devam && Kayit.veri.devam.no === 2, "bölüm sonu kaydedilir (2. bölüm açık, CONTINUE 2)", Kayit.veri.acik);
     p = bolumeGir(8, 0, 0); Oyun.bolum.bitti = true; ilerle(60 * 3); ilerle(60 * 3); bas("baslat");
+    ok(Oyun.durum === "konusma" && Menu.konusmaSonra === "final", "son patrondan sonra final konuşması", Oyun.durum);
+    ilerle(20); bas("baslat"); ilerle(2);
     ok(Oyun.durum === "final", "8. bölümden sonra final", Oyun.durum);
     // Her bölümün her kısmı kurulur ve 2 sn hatasız akar (dalgalar açık)
     Bolumler.LISTE.forEach(function (v) {
@@ -269,6 +284,91 @@
         ok(Oyun.durum === "oyna", "bölüm " + v.no + "." + (ki + 1) + " (" + k.arka + ") çalışır", sorun ? sorun + " düşman türü henüz yok" : "türler tamam");
       });
     });
+  }
+
+  // Ana menüde adı verilen satıra gidip seçer
+  function menudenSec(ad) {
+    temiz(); Oyun.gec("menu"); Menu.sec = 0; ilerle(20);
+    for (var i = 0; i < 10; i++) {
+      if (Menu.secAd() && Menu.secAd().indexOf(ad) === 0) break;
+      bas("asagi");
+    }
+    bas("a");
+  }
+  function menuTestleri() {
+    Kayit.sifirla();
+    // Bölüm seçimi: kilitli bölüm açılmaz, açık bölüm karakter seçimine gider
+    menudenSec("STAGE SELECT");
+    ok(Oyun.durum === "secim", "STAGE SELECT ekranı", Oyun.durum);
+    ilerle(20); bas("sag"); bas("a");
+    ok(Oyun.durum === "secim", "kilitli 2. bölüm seçilmez", Oyun.durum);
+    Kayit.bolumAc(4); bas("sag"); bas("sag"); bas("a");
+    ok(Oyun.durum === "karakter" && Menu.secim.bolum === 4, "açılan 4. bölüm seçilir", Menu.secim.bolum);
+    ilerle(20); bas("a"); ilerle(20); bas("a");
+    ok(Oyun.durum === "hikaye" && Oyun.bolum.no === 4, "4. bölümden başlar", Oyun.bolum.no);
+    // CONTINUE: kayıtlı bölümden sürer
+    Kayit.devamYaz(3, ["daniel"]);
+    menudenSec("CONTINUE");
+    ok(Oyun.durum === "karakter" && Menu.secim.bolum === 3 && Menu.secim.o[0].imlec === 1, "CONTINUE: 3. bölüm, kayıtlı karakter", Menu.secim.bolum);
+    // Ayarlar: zorluk değişir, uygulanır ve kalıcıdır
+    menudenSec("OPTIONS");
+    ok(Oyun.durum === "ayarlar", "OPTIONS ekranı", Oyun.durum);
+    ilerle(20); bas("sag");
+    ok(Kayit.veri.ayar.zorluk === 2 && Savas.Z.alinan > 1 && Savas.Z.saldiriMaks === 3, "HARD seçilir ve uygulanır", Savas.Z.alinan + " " + Savas.Z.saldiriMaks);
+    bas("asagi"); bas("asagi"); bas("asagi"); bas("a");
+    ok(Kayit.veri.ayar.kan === false && Dunya.kan === false, "kan kapatılır", Dunya.kan);
+    var kopya = JSON.stringify(Kayit.veri); Kayit.veri = null; Kayit.yukle();
+    ok(JSON.stringify(Kayit.veri) === kopya, "ayarlar tarayıcıda saklanır", Kayit.veri.ayar.zorluk);
+    bas("asagi"); bas("a"); ok(Oyun.durum === "kontroller", "CONTROLS sayfası", Oyun.durum);
+    ilerle(20); bas("a"); ilerle(20);
+    bas("asagi"); bas("a"); bas("a");
+    ok(Kayit.veri.ayar.zorluk === 1 && Kayit.veri.acik === 1 && Dunya.kan === true, "kayıt silme iki basışla", Kayit.veri.acik);
+    // Zorluk başlangıç hakkını belirler
+    Kayit.ayarla("zorluk", 0); Oyun.yeniOyun(1, ["alex"]);
+    ok(Oyun.oyuncular[0].hak === 5 && Savas.Z.alinan < 1, "EASY: 5 hak, az hasar", Oyun.oyuncular[0].hak);
+    Kayit.ayarla("zorluk", 1);
+    // Alıştırma
+    menudenSec("TRAINING"); ilerle(20); bas("a");
+    ok(Oyun.durum === "oyna" && Oyun.egitim, "TRAINING açılır", Oyun.durum);
+    var p = Oyun.oyuncular[0], e = D.varliklar.filter(function (v) { return v.takim === "dusman"; })[0], s0 = Oyun.sure;
+    bas("baslat"); var e2 = D.varliklar.filter(function (v) { return v.takim === "dusman"; })[0];
+    ok(e && e2 && e.tip !== e2.tip, "ENTER sıradaki rakibi getirir", e.tip + " -> " + e2.tip);
+    p.can = 5; ilerle(60 * 20);
+    ok(p.can > 5 && p.hak === 9 && Oyun.sure >= s0 - 1 && Oyun.durum === "oyna", "alıştırmada can ve süre tükenmez", "can " + p.can);
+    ok(D.varliklar.some(function (v) { return v.takim === "dusman"; }), "rakip yenilince yenisi gelir");
+    bas("dur"); ilerle(20); bas("asagi"); bas("a"); ilerle(2);
+    ok(Oyun.durum === "menu" && !Oyun.egitim, "duraklat menüsünden alıştırmadan çıkılır", Oyun.durum);
+    // Oyun sonu: puan tabloya girerse isim girilir
+    p = oyunaGir(true); p.puan = 999999; p.hak = 1; p.can = 0; p.dus(1, 1); ilerle(60 * 3);
+    ok(Oyun.durum === "devam", "son hak gidince CONTINUE", Oyun.durum);
+    ilerle(60 * 11);
+    ok(Oyun.durum === "bitti" && Kayit.veri.devam && Kayit.veri.devam.no === 1, "GAME OVER, CONTINUE kaydı", Oyun.durum);
+    ilerle(60 * 5);
+    ok(Oyun.durum === "isim", "yüksek puan: isim girişi", Oyun.durum);
+    ilerle(30); bas("yukari"); bas("a"); bas("a"); bas("yukari"); bas("yukari"); bas("a");
+    ok(Oyun.durum === "skorlar" && Kayit.veri.skorlar[0].ad === "BAC" && Kayit.veri.skorlar[0].puan === 999999 && Menu.vurgu === 0, "isim tabloya 1. sıradan yazılır", Kayit.veri.skorlar[0].ad);
+    ilerle(30); bas("a");
+    ok(Oyun.durum === "baslik", "puan tablosundan başlığa", Oyun.durum);
+    // Düşük puan: isim girişi yok
+    p = oyunaGir(true); p.puan = 10; Menu.oyunSonu(1);
+    ok(Oyun.durum === "skorlar", "düşük puanda doğrudan tablo", Oyun.durum);
+    // Final -> jenerik -> tablo
+    p = bolumeGir(8, 0, 0); p.puan = 5; Oyun.gec("final"); ilerle(60 * 5); bas("a");
+    ok(Oyun.durum === "jenerik", "finalden sonra jenerik", Oyun.durum);
+    G.ayarla(0, "a", true); ilerle(60 * 20); G.ayarla(0, "a", false); ilerle(60);
+    ok(Oyun.durum === "skorlar", "jenerik biter, puan tablosu", Oyun.durum);
+    // Menüden jenerik ve puan tablosu, geri dönüş
+    menudenSec("CREDITS"); ilerle(30); bas("baslat");
+    ok(Oyun.durum === "menu", "menüden açılan jenerik menüye döner", Oyun.durum);
+    menudenSec("RANKING"); ilerle(30); bas("b");
+    ok(Oyun.durum === "menu", "RANKING menüye döner", Oyun.durum);
+    // Her menü ekranı hatasız çizilir
+    ["menu", "karakter", "zorluk", "secim", "ayarlar", "kontroller", "skorlar", "jenerik"].forEach(function (d) {
+      if (d === "karakter" || d === "zorluk") Menu.karakterAc({ iki: true, bolum: 1 });
+      Oyun.gec(d); ilerle(2); Motor.cizdir();
+    });
+    ok(true, "bütün menü ekranları çizilir");
+    Kayit.sifirla(); temiz();
   }
 
   function cilaTestleri() {
@@ -332,9 +432,17 @@
   function ikiOyuncuTestleri() {
     // Başlıkta 2P START iki kişilik oyun başlatır
     temiz(); Oyun.gec("baslik"); ilerle(30); bas("baslat", 1, 1);
-    ok(Oyun.oyuncular.length === 2 && Oyun.oyuncular[1].kar === "daniel", "başlıkta 2P START: iki oyuncu", Oyun.oyuncular.length);
-    temiz(); Oyun.gec("baslik"); ilerle(30); bas("baslat");
-    ok(Oyun.oyuncular.length === 1, "başlıkta 1P START: tek oyuncu", Oyun.oyuncular.length);
+    ok(Oyun.durum === "menu" && Menu.sec === 1, "başlıkta 2P START: menüde 2 PLAYERS seçili", Menu.sec);
+    ilerle(20); bas("a"); ilerle(20);
+    // 1P DANIEL'i seçer; 2P de DANIEL'i seçmeye çalışır: olmaz, ALEX'i seçer
+    bas("sag"); bas("a"); bas("a", 1, 1);
+    ok(Oyun.durum === "karakter" && !Menu.secim.o[1].tamam, "iki oyuncu aynı kardeşi seçemez", Menu.secim.o[1].imlec);
+    bas("sag", 1, 1); bas("a", 1, 1); ilerle(20); bas("a");
+    ok(Oyun.oyuncular.length === 2 && Oyun.oyuncular[0].kar === "daniel" && Oyun.oyuncular[1].kar === "alex", "iki oyunculu oyun seçilen kardeşlerle başlar", Oyun.oyuncular.map(function (o) { return o.kar; }).join(","));
+    temiz(); Oyun.gec("baslik"); ilerle(30); bas("baslat"); ilerle(20); bas("a"); ilerle(20);
+    ok(Oyun.durum === "karakter" && !Menu.secim.o[1].var, "1 PLAYER: tek oyuncu seçimi", Oyun.durum);
+    bas("baslat", 1, 1);
+    ok(Menu.secim.o[1].var, "2P karakter ekranında da katılır", Menu.secim.o[1].var);
     // Oyun sırasında katılma
     var p = oyunaGir(true); ilerle(5); bas("baslat", 1, 1);
     var q = Oyun.oyuncular[1];
@@ -467,6 +575,22 @@
     b7: function () { var p = bolumeGir(7, 0, 1100); koy(p, 1300, 8, 40); ilerle(60 * 2.4); },
     b8: function () { var p = bolumeGir(8, 0, 700); koy(p, 800, 30); ilerle(60); },
     final: function () { var p = bolumeGir(8, 0, 0); p.puan = 123450; Oyun.bolum.bitti = true; ilerle(360); bas("baslat"); ilerle(400); },
+    // Aşama 9: menüler
+    menu: function () { Kayit.sifirla(); Kayit.devamYaz(3, ["alex"]); ilerle(190); bas("baslat"); ilerle(40); },
+    karakter: function () { ilerle(190); bas("baslat", 1, 1); ilerle(20); bas("a"); ilerle(20); bas("a"); ilerle(30); },
+    zorluk: function () { Kayit.sifirla(); ilerle(190); bas("baslat"); ilerle(20); bas("a"); ilerle(20); bas("a"); ilerle(20); },
+    secim: function () { Kayit.sifirla(); Kayit.bolumAc(5); Menu.bolumSec = 4; Oyun.gec("secim"); ilerle(20); },
+    ayarlar: function () { Kayit.sifirla(); Oyun.gec("ayarlar"); Menu.ayarSec = 1; ilerle(20); },
+    kontroller: function () { Oyun.gec("kontroller"); ilerle(20); },
+    gorev: function () { Kayit.sifirla(); Oyun.yeniOyun(2, ["alex", "daniel"]); Oyun.gec("hikaye"); ilerle(60 * 5); },
+    konusma: function () { Kayit.sifirla(); Oyun.yeniOyun(1, ["alex", "daniel"]); Oyun.gec("hikaye"); ilerle(30); bas("baslat"); ilerle(20); bas("a"); ilerle(30); bas("a"); bas("a"); ilerle(30); bas("a"); ilerle(70); },
+    konusma2: function () { Kayit.sifirla(); Oyun.yeniOyun(5, ["daniel"]); Oyun.gec("hikaye"); ilerle(30); bas("baslat"); ilerle(80); },
+    egitim: function () { Kayit.sifirla(); Oyun.egitimBaslat("daniel"); ilerle(120); },
+    duraklat: function () { var p = oyunaGir(true); ilerle(5); bas("dur"); ilerle(20); bas("asagi"); },
+    skorlar: function () { Kayit.sifirla(); Kayit.skorEkle("YOU", 80000, 5); Menu.vurgu = 2; Menu.skorDonus = "menu"; Oyun.gec("skorlar"); ilerle(20); },
+    isim: function () { Kayit.sifirla(); var p = oyunaGir(true); p.puan = 54321; Menu.oyunSonu(3); ilerle(30); bas("yukari"); bas("a"); ilerle(10); },
+    jenerik: function () { Menu.jenerikDonus = "menu"; Menu.jenerikAc(false); ilerle(60 * 9); },
+    jenerik2: function () { Menu.jenerikDonus = "menu"; Menu.jenerikAc(false); ilerle(60 * 50); },
     // Aşama 8: hava ve vuruş efektleri
     yagmur: function () { var p = oyunaGir(true); ilerle(150); },
     ko: function () {

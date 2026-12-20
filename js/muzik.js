@@ -273,6 +273,8 @@
       } catch (e) {}
     },
     simdiki: function () { return simdiki; },
+    // Ayarlardan ses düzeyi (0..1; 0,7 varsayılan)
+    seviye: function (v) { SES = Math.max(0, Math.min(1, v)) * 0.42; sesGuncelle(); },
     kis: function (k) { if (kisik === !!k) return; kisik = !!k; sesGuncelle(); },
     acik: function () { return acik; },
     ac: function (a) {
