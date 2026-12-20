@@ -138,9 +138,11 @@
     },
 
     // Gölge: karakterin ayak izdüşümü, yükseldikçe küçülür
-    golge: function (c, x, z, y, gen) {
-      var k = Math.max(0.4, 1 - y / 120);
-      P.elips(c, D.ex(x), D.ey(z, 0), Math.round(gen * 0.55 * k), 2, "rgba(0,0,0,0.45)");
+    golge: function (c, x, z, y, gen, zm) {
+      zm = zm || 0;
+      if (zm < -100) return;
+      var k = Math.max(0.4, 1 - (y - zm) / 120);
+      P.elips(c, D.ex(x), D.ey(z, zm), Math.round(gen * 0.55 * k), 2, "rgba(0,0,0,0.45)");
     }
   };
 

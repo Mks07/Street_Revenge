@@ -64,6 +64,8 @@
     var dx = tx - this.x, dz = tz - this.z, h = hiz * Sv.Z.dusmanHiz * (this.ofke ? 1.3 : 1);
     this.vx = Math.abs(dx) > 3 ? Math.sign(dx) * h : 0;
     this.vz = Math.abs(dz) > 2 ? Math.sign(dz) * h * 0.65 : 0;
+    // Yükseltiye takıldıysa zıplayarak çık
+    if (this.engelYuksek && this.yerdeMi() && this.serbest() && Math.random() < 0.1) { this.durumAyarla("zipla", "havada", 0.66); this.vy = 255; this.y += 0.1; return false; }
     var yuruyor = this.vx || this.vz;
     if (yuruyor && this.durum !== "yuru") this.durumAyarla("yuru", "yuru", 0.6 / Math.max(0.6, h / 50));
     if (!yuruyor && this.durum !== "bekle") this.durumAyarla("bekle", "durus", 1.6);

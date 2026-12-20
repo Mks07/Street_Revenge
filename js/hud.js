@@ -52,11 +52,16 @@
         if (Math.floor(Date.now() / 600) % 2) P.yazi(c, "2P SOON", W - 6, 8, "#6d6880", { hiza: "sag" });
       }
       // Patron çubuğu
-      if (b && b.patron && !b.patron.sil) {
-        var p = b.patron;
+      // (ikizlerde iki çubuk yan yana)
+      var pl = b && b.patronlar ? b.patronlar.filter(function (q) { return !q.sil && !q.klon; }) : [];
+      if (pl.length) {
         P.kutu(c, 0, H - 17, W, 17, "rgba(8,6,16,0.72)");
-        P.yazi(c, p.isim, 8, H - 13, "#ff5252", { golge: "#000" });
-        cubuk(c, 48, H - 12, W - 60, 6, p.can / p.canMaks, p.ofke ? "#ff1744" : "#d81b60", "#2a0710");
+        var gw = (W - 8) / pl.length;
+        pl.forEach(function (p, i) {
+          var x0 = 4 + i * gw, iw = Math.max(36, P.genislik(p.isim) + 6);
+          P.yazi(c, p.isim, x0 + 4, H - 13, "#ff5252", { golge: "#000" });
+          cubuk(c, x0 + iw, H - 12, gw - iw - 8, 6, Math.max(0, p.can) / p.canMaks, p.ofke ? "#ff1744" : "#d81b60", "#2a0710");
+        });
       }
       // İlerle oku
       if (b && b.git > 0 && Math.floor(b.git * 3) % 2) {
@@ -64,16 +69,16 @@
         for (var i = 0; i < 6; i++) P.kutu(c, W - 30 + i, 88 + i, 1, 13 - i * 2, "#ffe14d");
       }
       // Patron girişi
-      if (b && b.patronYazi > 0 && b.patron) {
-        var a = Math.min(1, b.patronYazi * 2);
+      if (b && b.patronYazi > 0 && (b.yeniPatron || b.patron)) {
+        var a = Math.min(1, b.patronYazi * 2), yp = b.yeniPatron || b.patron;
         c.globalAlpha = a;
         P.kutu(c, 0, 72, W, 34, "rgba(0,0,0,0.6)");
-        P.yazi(c, b.patron.isim, W / 2, 76, "#ff5252", { olcek: 2, hiza: "orta", kenar: "#000" });
-        P.yazi(c, b.patron.T.unvan || "", W / 2, 94, "#ffffff", { hiza: "orta", golge: "#000" });
+        P.yazi(c, yp.isim, W / 2, 76, "#ff5252", { olcek: 2, hiza: "orta", kenar: "#000" });
+        P.yazi(c, yp.T.unvan || "", W / 2, 94, "#ffffff", { hiza: "orta", golge: "#000" });
         c.globalAlpha = 1;
       }
-      if (b && b.ofkeYazi > 0 && b.patron) {
-        P.yazi(c, b.patron.isim + ": GET HIM, BOYS!", W / 2, 40, "#ffb4b4", { hiza: "orta", kenar: "#000" });
+      if (b && b.ofkeYazi > 0 && b.ofkeEden) {
+        P.yazi(c, b.ofkeEden.isim + ": GET HIM, BOYS!", W / 2, 40, "#ffb4b4", { hiza: "orta", kenar: "#000" });
       }
     }
   };

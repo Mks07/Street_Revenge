@@ -44,7 +44,7 @@
     // Kamera
     p = oyunaGir(false);
     G.ayarla(0, "sag", true); ilerle(400); G.ayarla(0, "sag", false); ilerle(2);
-    ok(D.kam.x > 100 && D.kam.x <= Oyun.bolum.veri.dalgalar[0].kx + 0.01, "kamera izler ve dalgada kilitlenir", Math.round(D.kam.x));
+    ok(D.kam.x > 100 && D.kam.x <= Oyun.bolum.k.dalgalar[0].kx + 0.01, "kamera izler ve dalgada kilitlenir", Math.round(D.kam.x));
     ok(Oyun.bolum.aktif, "1. dalga başladı");
     // Zıplama
     p = oyunaGir(true);
@@ -159,8 +159,106 @@
     ok(p.can < 9999, "düşmanlar saldırır", 9999 - p.can);
     ok(iki.sag > 300, "düşmanlar iki yandan çevreler", "600 karenin " + iki.sag + " karesinde iki yanda düşman");
 
+    // Arazi (aşama 6)
+    araziTestleri();
+
     // Bot 1. bölümü oynar
     bot();
+  }
+
+  // İstenen bölüm ve kısımda dalgasız oyun
+  function bolumeGir(no, kisim, kamX) {
+    temiz();
+    Oyun.bolumBaslat(no, [new Oyuncu(0, "alex")]); Oyun.gec("oyna");
+    if (kisim) { Oyun.bolum.kisimKur(kisim); D.varliklar.push(Oyun.oyuncular[0]); }
+    Oyun.bolum.dalga = 99; D.nesneler = []; D.esyalar = [];
+    D.kam.x = kamX || 0; D.kam.kilit = kamX || 0;
+    var p = Oyun.oyuncular[0]; p.can = 9999; p.hak = 9;
+    return p;
+  }
+  function koy(p, x, z, y) { p.x = x; p.z = z; p.y = y || 0; p.zemin = y || 0; p.vx = p.vy = p.vz = 0; p.durumAyarla("bekle", "durus", 1.6); }
+
+  function araziTestleri() {
+    // Yüksek blok yürüyerek aşılmaz, merdivenle çıkılır (3. bölüm: 820-1060, z 0-14, h 40)
+    var p = bolumeGir(3, 0, 700); koy(p, 790, 8);
+    G.ayarla(0, "sag", true); ilerle(60); G.ayarla(0, "sag", false); ilerle(2);
+    ok(p.x < 821 && p.y === 0, "yüksek bloğa yürüyerek çıkılmaz", Math.round(p.x));
+    koy(p, 840, 18); G.ayarla(0, "yukari", true); ilerle(3);
+    ok(p.durum === "tirman", "merdivene tutunur", p.durum);
+    ilerle(80); G.ayarla(0, "yukari", false); ilerle(2);
+    ok(p.y === 40 && p.z < 14, "merdivenle bloğun üstüne çıkar", "y " + Math.round(p.y) + ", z " + Math.round(p.z));
+    G.ayarla(0, "sag", true); ilerle(30); G.ayarla(0, "sag", false); ilerle(2);
+    ok(p.y === 40, "bloğun üstünde yürür", Math.round(p.y));
+    G.ayarla(0, "asagi", true); ilerle(30); G.ayarla(0, "asagi", false); ilerle(40);
+    ok(p.y === 0 && p.z > 14, "bloktan aşağı atlar (düşer)", "y " + Math.round(p.y) + ", z " + Math.round(p.z));
+    // Alçak bloğa zıplayarak çıkılır (2. bölüm: 1020-1140, z 0-18, h 22)
+    p = bolumeGir(2, 0, 900); koy(p, 1000, 9);
+    G.ayarla(0, "sag", true); bas("zipla"); ilerle(40); G.ayarla(0, "sag", false); ilerle(20);
+    ok(p.y === 22, "alçak bloğa zıplayarak çıkar", Math.round(p.y));
+    // Bloğun üstündekine aşağıdan vurulmaz
+    var e = pasifDusman("rat", p.x + 22, 9); e.x = 1060; e.z = 24; ilerle(2);
+    // Çukur: hak gider, güvenli yerde doğar
+    p = bolumeGir(2, 0, 560); koy(p, 690, 20); var hak = p.hak;
+    G.ayarla(0, "yukari", true); ilerle(30); G.ayarla(0, "yukari", false);
+    ok(p.y < -45 || p.durum === "olu", "çukura düşer", "y " + Math.round(p.y));
+    ilerle(120);
+    ok(p.hak === hak - 1 && !p.yok && D.varliklar.indexOf(p) >= 0 && Arazi.zemin(p.x, p.z) === 0, "çukur hak götürür, sağlam yerde doğar", "hak " + p.hak + ", x " + Math.round(p.x));
+    // Düşman çukura kendi yürümez
+    p = bolumeGir(2, 0, 560); koy(p, 700, 40);
+    e = new Dusman("rat", 700, 22); e.niyet = "cevre"; D.varliklar.push(e); ilerle(240);
+    ok(!e.sil && e.y > -1, "düşman kendiliğinden çukura girmez", "y " + Math.round(e.y));
+    // Fırlatılan düşman çukura düşerse ölür
+    koy(p, 700, 26); e.x = 690; e.z = 22; e.y = 0; e.can = 999; e.dus(1, 1); e.vx = 0; e.vz = -30; ilerle(60);
+    ok(e.sil || e.can === 0, "çukura düşen düşman elenir", e.sil);
+    // Pres ezer (3. bölüm: 1140-1196, z 16-44)
+    p = bolumeGir(3, 0, 1000); koy(p, 1168, 30); var can0 = p.can; ilerle(60 * 3.2);
+    ok(p.can < can0, "pres ezer", can0 - p.can);
+    // Yürüyen bant iter (430-640, z 20-44, hız 45)
+    p = bolumeGir(3, 0, 300); koy(p, 500, 30); var x0 = p.x; ilerle(60);
+    ok(p.x - x0 > 35, "yürüyen bant taşır", Math.round(p.x - x0));
+    // Dişli çarpar (1480-1760, z 50)
+    p = bolumeGir(3, 0, 1400); koy(p, 1600, 50); can0 = p.can; ilerle(60 * 4);
+    ok(p.can < can0, "dişli çarpar", can0 - p.can);
+    // Diken ve ateş (7. bölüm)
+    p = bolumeGir(7, 0, 300); koy(p, 470, 44); can0 = p.can; ilerle(60 * 2.6);
+    ok(p.can < can0, "yer dikeni çıkar", can0 - p.can);
+    p = bolumeGir(7, 0, 700); koy(p, 910, 14); can0 = p.can; ilerle(60 * 3);
+    ok(p.can < can0, "ızgaradan ateş çıkar", can0 - p.can);
+    // Kapıdan düşman çıkar (2. bölüm kapı 0: x 330)
+    p = bolumeGir(2, 0, 140); e = Oyun.bolum.dogur(["rat", "k0", 30, 0]);
+    ok(Math.abs(e.x - 330) < 1 && e.z <= 1 && Arazi.kapilar[0].acik > 0, "düşman kapıdan çıkar", Math.round(e.x));
+    // Yukarıdan atlayan düşman (asansör)
+    p = bolumeGir(6, 1, 0); e = Oyun.bolum.dogur(["rat", "u", 30, 0]);
+    ok(e.y > 100, "düşman yukarıdan atlar", Math.round(e.y)); ilerle(90);
+    ok(e.y === 0, "yere iner", Math.round(e.y));
+    // Rüzgâr iter (8. bölüm)
+    p = bolumeGir(8, 0, 0); koy(p, 200, 30); var enCok = 0;
+    for (var i = 0; i < 300; i++) { ilerle(1); enCok = Math.max(enCok, Math.abs(p.x - 200)); }
+    ok(enCok > 8, "çatıda rüzgâr iter", Math.round(enCok));
+    // Karanlık bölge (4. bölüm 700-1500)
+    p = bolumeGir(4, 0, 900); ilerle(60 * 1.5);
+    ok(Arazi.karanlik && Arazi.isik < 0.5, "kulüpte ışıklar söner", Arazi.isik);
+    // Kısım geçişi (2. bölüm: istasyon -> tren)
+    p = bolumeGir(2, 0, 0); Oyun.bolum.kisimSonu = true; D.kam.x = D.uzunluk - 384; D.kam.kilit = D.kam.x; koy(p, D.uzunluk - 20, 30); ilerle(90);
+    ok(Oyun.bolum.kisimNo === 1 && Oyun.bolum.k.arka === "tren" && D.varliklar.indexOf(p) >= 0 && p.x < 200, "kısım sonunda sonraki sahneye geçer", Oyun.bolum.kisimNo);
+    ok(Oyun.bolum.durum.akis > 0, "tren sahnesi akar", Math.round(Oyun.bolum.durum.akis));
+    // Bölüm sonu -> sonraki bölüm
+    p = bolumeGir(1, 0, 0); Oyun.bolum.bitti = true; ilerle(60 * 3); ilerle(60 * 3); bas("baslat");
+    ok(Oyun.durum === "hikaye" && Oyun.bolum.no === 2, "bölüm sonunda sonraki bölüme geçer", Oyun.durum + " " + Oyun.bolum.no);
+    p = bolumeGir(8, 0, 0); Oyun.bolum.bitti = true; ilerle(60 * 3); ilerle(60 * 3); bas("baslat");
+    ok(Oyun.durum === "final", "8. bölümden sonra final", Oyun.durum);
+    // Her bölümün her kısmı kurulur ve 2 sn hatasız akar (dalgalar açık)
+    Bolumler.LISTE.forEach(function (v) {
+      v.kisimlar.forEach(function (k, ki) {
+        temiz(); Oyun.bolumBaslat(v.no, [new Oyuncu(0, "alex")]); Oyun.gec("oyna");
+        if (ki) { Oyun.bolum.kisimKur(ki); D.varliklar.push(Oyun.oyuncular[0]); }
+        Oyun.oyuncular[0].can = 9999;
+        var sorun = 0;
+        k.dalgalar.forEach(function (d) { d.d.forEach(function (s) { if (!Dusman.TIP[s[0]]) sorun++; }); });
+        ilerle(120); Motor.cizdir();
+        ok(Oyun.durum === "oyna", "bölüm " + v.no + "." + (ki + 1) + " (" + k.arka + ") çalışır", sorun ? sorun + " düşman türü henüz yok" : "türler tamam");
+      });
+    });
   }
 
   // Basit bot: en yakın düşmanla derinliği eşitle, yaklaş, P P P K; düşman yoksa sağa yürü
@@ -243,6 +341,17 @@
       D.mermiler.push(m); D.nesneler.push(new Esyalar.Nesne("cop", 640, 30)); D.nesneler[D.nesneler.length - 1].can = 1;
       ilerle(1);
     },
+    b2: function () { var p = bolumeGir(2, 0, 560); koy(p, 600, 30); ilerle(30); },
+    b2t: function () { var p = bolumeGir(2, 1, 400); koy(p, 500, 30); Oyun.bolum.dogur(["ghost", 1, 30, 0]); ilerle(90); },
+    b3: function () { var p = bolumeGir(3, 0, 780); koy(p, 900, 10, 40); D.varliklar.push(new Dusman("guard", 1000, 40)); ilerle(150); },
+    b4: function () { var p = bolumeGir(4, 0, 900); koy(p, 1000, 30); D.varliklar.push(new Dusman("ghost", 1080, 26)); ilerle(130); },
+    b5: function () { var p = bolumeGir(5, 0, 600); koy(p, 660, 20); ilerle(30); },
+    b5g: function () { var p = bolumeGir(5, 1, 500); koy(p, 600, 30); ilerle(60); },
+    b6: function () { var p = bolumeGir(6, 0, 1100); koy(p, 1200, 30); Oyun.bolum.dogur(["guard", "k2", 30, 0]); ilerle(20); },
+    b6a: function () { var p = bolumeGir(6, 1, 0); koy(p, 190, 30); Oyun.bolum.dogur(["rat", "u", 30, 0]); ilerle(25); },
+    b7: function () { var p = bolumeGir(7, 0, 1100); koy(p, 1300, 8, 40); ilerle(60 * 2.4); },
+    b8: function () { var p = bolumeGir(8, 0, 700); koy(p, 800, 30); ilerle(60); },
+    final: function () { var p = bolumeGir(8, 0, 0); p.puan = 123450; Oyun.bolum.bitti = true; ilerle(360); bas("baslat"); ilerle(400); },
     dokunma: function () { if (window.Dokunma) Dokunma.zorla(); var p = oyunaGir(false); ilerle(30); }
   };
 

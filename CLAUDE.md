@@ -6,8 +6,9 @@ Oyun içi yazılar İngilizce, kod yorumları ve belgeler Türkçe.
 
 ## Durum (2026-12-20)
 
-Demo: aşama 1-5 + 1. bölüm (DARK STREETS, patron BRUNO) + dokunmatik düğmeler. Kalan plan sırası:
-6 sekiz bölüm ve patron, 7 iki oyuncu, 8 grafik cilası ve müzik, 9 menüler ve kayıt, 10 denge, zorluk ve testler. Her aşamadan sonra kullanıcı onayı.
+Aşama 1-6 bitti: 8 bölüm (11 sahne kısmı), 10 sıradan düşman türü, 9 patron (BRUNO, RAZOR, IRONJACK, VIPER, BRUTUS,
+SHADOW, DUKE + DASH, DOPPEL, VICTOR KANE), arazi ve tehlikeler, dokunmatik düğmeler. Kalan plan sırası:
+7 iki oyuncu, 8 grafik cilası ve müzik, 9 menüler ve kayıt, 10 denge, zorluk ve testler. Her aşamadan sonra kullanıcı onayı.
 Vercel linki en sonda konuşulacak.
 Kullanıcı kararı (2026-12-20): tür örneği videosundan şu mekanik fikirlerin hepsi alınacak (bölüm, hikâye ve görünüş kopyalanmadan):
 katlı bölümler (merdiven, balkon, platform), tehlikeler (çukur/su, diken, dişli, kapanan kapı, hareketli platform), hareketli sahneler
@@ -24,17 +25,20 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 | `js/ses.js` | WebAudio ses efektleri (`Ses`) |
 | `js/dokunma.js` | Telefon: sanal çubuk, A, B, zıpla, A+B, duraklat; dik ekranda "çevir" uyarısı (`Dokunma`) |
 | `js/dunya.js` | x/z/y koordinatı, kamera ve kilit, sarsıntı, vuruş donması, parçacık, kan (`Dunya`) |
+| `js/arazi.js` | Yükselti, çukur, merdiven, tehlike (pres, bant, dişli, diken, ateş), kapı, karanlık, rüzgâr (`Arazi`) |
 | `js/iskelet.js` | Eklemli piksel karakter, ~30 animasyon (`Iskelet`) |
 | `js/savas.js` | Hareket tablosu, ortak dövüşçü, isabet, yakalama, fırlatma (`Savas`, `Savasci`) |
 | `js/oyuncu.js` | Karakterler (ALEX, DANIEL), girdi -> hareket, kombo, özel (`Oyuncu`, `KARAKTERLER`) |
 | `js/dusmanlar.js` | Düşman türleri (RAT, SPIKE, BRICK), patron BRUNO, yapay zekâ (`Dusman`) |
 | `js/esya-ciz.js` | Silah, yiyecek, kırılabilir nesne, mermi ve HUD simgesi çizimi (`EsyaCiz`) |
 | `js/esyalar.js` | Silah dayanıklılığı, alma, fırlatma, kırılan nesne ve içeriği, ağır nesne taşıma (`Esyalar`) |
+| `js/dusman-tipleri.js` | 7 yeni düşman türü ve 8 patron; `Dusman.TIP` kancalarıyla (`DusmanTipleri`) |
 | `js/arka.js` | Bölüm arka planı, paralaks katmanlar (`Arka`) |
+| `js/arka-2-4.js`, `js/arka-5-6.js`, `js/arka-6-8.js` | Bölüm 2-8 sahneleri: metro, tren, fabrika, kulüp, liman, gemi, kule, asansör, üs, çatı (`Arka.SAHNE`) |
 | `js/bolumler.js` | Bölüm verisi, dalgalar, kamera kilidi (`Bolumler`) |
 | `js/hud.js` | Can, puan, süre, düşman ve patron çubuğu (`Hud`) |
 | `js/oyun.js` | Durum makinesi ve çizim sırası (`Oyun`) |
-| `tests/calistir.sh`, `tests/test.js` | Başsız Edge testi, bot oyuncu, ekran görüntüsü |
+| `tests/calistir.sh`, `tests/test.js`, `tests/dusman-test.js` | Başsız Edge testi, bot oyuncu, ekran görüntüsü; düşman ve patron dengesi |
 
 ## Kurallar
 
@@ -49,6 +53,8 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 
 `bash tests/calistir.sh test`: çıktıyı oku; `HATA` satırı olmamalı, sonda `SONUÇ: GEÇTİ`. Bot 1. bölümü oynar (süre, ölüm, puan yazar).
 Görüntü: `bash tests/calistir.sh shot-baslik shot-oyna shot-kalabalik shot-tut shot-ozel shot-patron`;
+Bölümler: `shot-b2 shot-b2t shot-b3 shot-b4 shot-b5 shot-b5g shot-b6 shot-b6a shot-b7 shot-b8 shot-final`.
+Denge: `TEST_JS=tests/dusman-test.js bash tests/calistir.sh test` (tohumlu; bot her türe ve patrona karşı tek dövüşür, süre ve aldığı hasarı yazar).
 telefon: `WS=844,390 bash tests/calistir.sh shot-dokunma`. Çıktılar `%TEMP%\street-revenge-test`.
 
 ## Kontroller

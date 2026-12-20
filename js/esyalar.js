@@ -32,10 +32,12 @@
   }
   Esya.prototype.guncelle = function (dt) {
     this.t += dt;
-    if (this.y > 0 || this.vy > 0) {
+    var f = window.Arazi ? Arazi.zemin(this.x, this.z) : 0;
+    if (f < -100) { this.sil = true; return; }
+    if (this.y > f || this.vy > 0) {
       this.vy -= 600 * dt; this.y += this.vy * dt; this.x += this.vx * dt;
-      if (this.y <= 0) { this.y = 0; if (this.vy < -80) { this.vy = -this.vy * 0.3; this.y = 0.1; this.vx *= 0.5; } else { this.vy = 0; this.vx = 0; } }
-    }
+      if (this.y <= f) { this.y = f; if (this.vy < -80) { this.vy = -this.vy * 0.3; this.y = f + 0.1; this.vx *= 0.5; } else { this.vy = 0; this.vx = 0; } }
+    } else this.y = f;
     this.x = Math.max(D.kam.x + 8, Math.min(D.kam.x + W - 8, this.x));
     if (this.omur && this.t > this.omur) this.sil = true;
   };
@@ -89,7 +91,9 @@
       });
     }
     if (m.sil) return;
-    if (m.y <= 0) { if (m.agir) m.kir(); else m.dus(false); }
+    var mz = window.Arazi ? Arazi.zemin(m.x, m.z) : 0;
+    if (mz < -100 && m.y < -40) m.sil = true;
+    else if (mz > -100 && m.y <= mz) { m.y = mz; if (m.agir) m.kir(); else m.dus(false); }
     else if (m.x < D.kam.x - 40 || m.x > D.kam.x + W + 40) m.sil = true;
   };
   // Silah: yere düşüp yeniden alınabilir eşya olur (çarptıysa dayanıklılığı azalır)

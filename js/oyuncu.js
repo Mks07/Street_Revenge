@@ -79,6 +79,15 @@
       return;
     }
 
+    // Merdivende: yukarı / aşağı tırman
+    if (this.durum === "tirman") {
+      var m = this.merd, v = (d.yukari ? 1 : 0) - (d.asagi ? 1 : 0);
+      this.y += v * 50 * dt; this.animT -= v ? 0 : dt;
+      if (this.y >= m.b.h) { this.y = m.b.h; this.z = m.b.z1 - 4; this.zemin = m.b.h; this.durumAyarla("bekle", "durus", 1.6); }
+      else if (this.y <= 0) { this.y = 0; this.z = m.b.z1 + 4; this.zemin = 0; this.durumAyarla("bekle", "durus", 1.6); }
+      return;
+    }
+
     if (this.durum === "saldiri") {
       var h = this.hareket;
       if (tus && tus !== "ab" && h.zincir && h.zincir[tus]) this.zincirSira = h.zincir[tus];
@@ -89,7 +98,7 @@
       if (this.ziplaHazir > 0) {
         this.ziplaHazir -= dt;
         if (this.ziplaHazir <= 0) {
-          this.vy = 235; this.y = 0.1; this.vx = yatay * (this.ziplaKos ? 140 : 78); this.vz = dikey * 20;
+          this.vy = 235; this.y += 0.1; this.vx = yatay * (this.ziplaKos ? 140 : 78); this.vz = dikey * 20;
           this.anim = "havada"; this.animT = 0; this.animSure = 0.66; ses("zipla");
           if (yatay) this.yon = yatay;
         }
@@ -126,6 +135,16 @@
       return;
     }
 
+    // Merdivene çık / in
+    if ((d.yukari || d.asagi) && window.Arazi && !this.tasinan) {
+      var md = Arazi.merdiven(this);
+      if (md && ((md.alt && d.yukari) || (!md.alt && d.asagi))) {
+        this.merd = md.m; this.x = md.m.x; this.z = md.m.b.z1 + 1; this.vx = this.vz = this.vy = 0;
+        if (!md.alt) this.y = md.m.b.h - 1;
+        this.durumAyarla("tirman", "tirman", 0.5);
+        return;
+      }
+    }
     if (this.tasinan) kos = false;
     var hizK = this.tasinan ? 0.65 : 1;
     this.vx = yatay * (kos ? 128 : 70) * hizK; this.vz = dikey * 44 * hizK;
@@ -168,7 +187,7 @@
   O.canlan = function () {
     this.can = this.canMaks; this.durumAyarla("zipla", "havada", 0.66); this.ziplaHazir = 0;
     this.y = 110; this.vy = 0; this.vx = 0; this.vz = 0; this.dokunulmaz = 2.5; this.kombo = 0;
-    this.tutan = null; this.tutulan = null; this.yok = false;
+    this.tutan = null; this.tutulan = null; this.yok = false; this.gizli = false; this.dustu = false; this.zemin = 0;
   };
 
   window.Oyuncu = Oyuncu;

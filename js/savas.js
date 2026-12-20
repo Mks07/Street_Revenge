@@ -69,7 +69,7 @@
     this.hareket = null; this.vurulan = []; this.zincirSira = null;
     this.beyaz = 0; this.dokunulmaz = 0; this.kombo = 0; this.komboT = 0; this.zirh = false;
     this.tutan = null; this.tutulan = null; this.tutT = 0; this.dizSay = 0;
-    this.mermi = null; this.inisHasar = 0; this.sekti = false; this.sil = false; this.yok = false;
+    this.mermi = null; this.inisHasar = 0; this.sekti = false; this.sil = false; this.yok = false; this.zemin = 0;
     for (var k in o) this[k] = o[k];
   }
   var S = Savasci.prototype;
@@ -87,28 +87,54 @@
     if (h.bedel) { if (this.can <= h.bedel) return false; this.can -= h.bedel; }
     this.hareket = h; this.hareketAd = ad; this.vurulan = []; this.zincirSira = null; this.sesCaldi = false; this.etkiOldu = false;
     this.durumAyarla("saldiri", h.anim, h.sure);
-    if (h.vy) { this.vy = h.vy; this.y = Math.max(this.y, 0.1); }
+    if (h.vy) { this.vy = h.vy; this.y = Math.max(this.y, (this.zemin || 0) + 0.1); }
     if (h.dokunulmaz) this.dokunulmaz = Math.max(this.dokunulmaz, h.sure * 0.85);
-    if (!h.ileri && this.y === 0) this.vx = 0;
+    if (!h.ileri && this.yerdeMi()) this.vx = 0;
     return true;
   };
 
+  S.yerdeMi = function () { return this.y <= this.zemin + 0.01 && this.vy <= 0; };
+
+  // Fizik: zemin yüksekliği Arazi'den gelir (yükselti, çukur). 7 px'ten yüksek basamak yürüyerek aşılmaz.
   S.fizik = function (dt) {
-    if (this.durum === "tutuldu") return;
-    if (this.y > 0 || this.vy > 0) {
-      this.vy -= G * dt; this.y += this.vy * dt;
-      if (this.y <= 0) { var v = this.vy; this.y = 0; this.vy = 0; this.indi(v); }
+    if (this.durum === "tutuldu" || this.durum === "tirman") return;
+    var Ar = window.Arazi;
+    var nx = Math.max(8, Math.min(D.uzunluk - 8, this.x + this.vx * dt)), nz = Math.max(0, Math.min(D.ZM, this.z + this.vz * dt));
+    this.engelYuksek = false;
+    if (Ar) {
+      var tepe = this.y + 7;
+      if (Ar.zemin(nx, this.z) > tepe) { nx = this.x; this.engelYuksek = true; }
+      if (Ar.zemin(nx, nz) > tepe) { nz = this.z; this.engelYuksek = true; }
+      // Düşman yürürken çukura kendiliğinden girmez
+      if (this.takim === "dusman" && (this.durum === "yuru" || this.durum === "bekle") && Ar.cukurMu(nx, nz) && !Ar.cukurMu(this.x, this.z)) { nx = this.x; nz = this.z; }
     }
-    this.x += this.vx * dt; this.z += this.vz * dt;
-    if (this.z < 0) this.z = 0; if (this.z > D.ZM) this.z = D.ZM;
-    if (this.x < 8) this.x = 8; if (this.x > D.uzunluk - 8) this.x = D.uzunluk - 8;
+    this.x = nx; this.z = nz;
+    var f = Ar ? Ar.zemin(this.x, this.z) : 0;
+    this.zemin = f;
+    if (this.y > f + 0.01 || this.vy > 0) {
+      this.vy -= G * dt; this.y += this.vy * dt;
+      if (this.y <= f) { var v = this.vy; this.y = f; this.vy = 0; this.indi(v); }
+    } else if (this.y < f) this.y = f;
+    if (this.y < -45 && !this.dustu) { this.dustu = true; this.cukuraDustu(); }
     // Yerde sürtünme (yürüme dışındaki durumlarda)
-    if (this.y === 0 && this.durum !== "yuru" && this.durum !== "kos" && this.durum !== "saldiri") this.vx -= this.vx * Math.min(1, dt * 10);
+    if (this.yerdeMi() && this.durum !== "yuru" && this.durum !== "kos" && this.durum !== "saldiri") this.vx -= this.vx * Math.min(1, dt * 10);
+  };
+
+  // Çukura ya da suya düştü: hak/can gider
+  S.cukuraDustu = function () {
+    var su = window.Arazi && Arazi.suMu(this.x, this.z);
+    if (su) D.parcaSac(this.x, this.z, -20, ["#9fd8ff", "#4aa0e0", "#ffffff"], 14);
+    ses(this.takim === "oyuncu" ? "oyuncuKo" : "ko");
+    if (window.Esyalar) Esyalar.dusur(this);
+    this.can = 0; this.vx = 0; this.vz = 0; this.vy = 0; this.gizli = true;
+    if (this.tutulan) this.birak(false);
+    if (this.takim === "oyuncu") this.durumAyarla("olu", "yerde");
+    else { this.sil = true; if (this.sonVuran && this.sonVuran.puanEkle) this.sonVuran.puanEkle(this.puan || 500, this); }
   };
 
   S.indi = function (v) {
     if (this.durum === "dus") {
-      if (!this.sekti && v < -170) { this.sekti = true; this.vy = 70; this.y = 0.1; this.vx *= 0.5; D.toz(this.x, this.z, 5); ses("yere"); D.sars(1.5, 0.1); return; }
+      if (!this.sekti && v < -170) { this.sekti = true; this.vy = 70; this.y = this.zemin + 0.1; this.vx *= 0.5; D.toz(this.x, this.z, 5); ses("yere"); D.sars(1.5, 0.1); return; }
       D.toz(this.x, this.z, 4);
       if (!this.sekti) ses("yere");
       if (this.inisHasar) { this.can = Math.max(0, this.can - this.inisHasar); this.inisHasar = 0; D.sars(2.5, 0.15); ses("agir"); }
@@ -150,7 +176,7 @@
   S.saldiriGuncelle = function (dt) {
     var h = this.hareket, t = this.t;
     if (h.ileri && t < (h.ileriSure || h.aktif[1])) this.vx = this.yon * h.ileri;
-    else if (this.y === 0) this.vx -= this.vx * Math.min(1, dt * 12);
+    else if (this.yerdeMi()) this.vx -= this.vx * Math.min(1, dt * 12);
     var basla = h.hava ? 0.02 : h.aktif ? h.aktif[0] : h.etki;
     if (!this.sesCaldi && t >= basla - 0.04) { this.sesCaldi = true; ses(h.savurSes || "savur"); }
     // Özel etkili hareket (düşman türleri): etki anında h.fn(savasci) çağrılır
@@ -177,11 +203,11 @@
       return;
     }
     if (h.hava) {
-      if (this.y > 0 || t < 0.05) Savas.vurusKontrol(this, h);
+      if (this.y > this.zemin || t < 0.05) Savas.vurusKontrol(this, h);
       return; // iniş indi() içinde biter
     }
     if (h.dalga) {
-      if (!this.etkiOldu && t >= h.aktif[0] && this.y === 0) { this.etkiOldu = true; Savas.dalga(this, h); }
+      if (!this.etkiOldu && t >= h.aktif[0] && this.yerdeMi()) { this.etkiOldu = true; Savas.dalga(this, h); }
     } else if (t >= h.aktif[0] && t <= h.aktif[1]) Savas.vurusKontrol(this, h);
     if (this.zincirSira && t >= h.iptal) { this.saldir(this.zincirSira); return; }
     if (t >= h.sure) this.durumAyarla("bekle", "durus");
@@ -200,7 +226,7 @@
   S.kilitle = function () {
     var h = this.tutulan;
     if (!h) return;
-    h.x = this.x + this.yon * (h.anim === "tutuldu" ? 15 : 22) * (this.olcek || 1); h.z = this.z; h.y = 0; h.yon = -this.yon;
+    h.x = this.x + this.yon * (h.anim === "tutuldu" ? 15 : 22) * (this.olcek || 1); h.z = this.z; h.y = this.y; h.zemin = this.zemin; h.yon = -this.yon;
   };
   S.tutGuncelle = function (dt) {
     this.tutT += dt;
@@ -268,6 +294,7 @@
       ses("blok"); this.vx = yonV * 50; this.t = Math.min(this.t, 0.15); D.dondur(2);
       return "blok";
     }
+    this.sonVuran = s;
     var c = this.takim === "oyuncu" ? Z.alinan : Z.verilen;
     this.can = Math.max(0, this.can - Math.round(h.hasar * c));
     this.beyaz = 0.08; this.kombo++; this.komboT = 0.9;
@@ -293,7 +320,7 @@
     if (window.Esyalar) Esyalar.dusur(this);
     this.durumAyarla("dus", "dus");
     this.vy = 120 + 40 * guc; this.vx = yonV * 62 * guc; this.yon = -yonV;
-    this.y = Math.max(this.y, 1); this.kombo = 0; this.sekti = false;
+    this.y = Math.max(this.y, (this.zemin || 0) + 1); this.kombo = 0; this.sekti = false;
   };
 
   // Fırlatılan beden: yoldaki aynı takımdan dövüşçüleri devirir
@@ -310,6 +337,7 @@
 
   S.ciz = function (c) {
     if (this.yok) return;
+    if (this.gizli || this.y < -30) return;
     if (this.dokunulmaz > 0 && this.durum !== "kalk" && this.durum !== "saldiri" && Math.floor(D.zaman * 20) % 2) return;
     if (this.durum === "olu" && this.t > 0.4 && Math.floor(this.t * 14) % 2) return;
     if (this.T && this.T.ciz && this.T.ciz.call(this, c) === false) return;
@@ -317,7 +345,7 @@
     this.sonNokta = I.ciz(c, D.ex(this.x), D.ey(this.z, this.y), this.yon, p, this.gor, { beyaz: this.beyaz > 0 });
     if ((this.silah || this.tasinan) && window.Esyalar) Esyalar.eldeCiz(c, this, this.sonNokta);
   };
-  S.golgeCiz = function (c) { if (!this.yok) D.golge(c, this.x, this.z, this.y, this.gen * (this.olcek || 1) * 1.2); };
+  S.golgeCiz = function (c) { if (!this.yok && !this.gizli) D.golge(c, this.x, this.z, this.y, this.gen * (this.olcek || 1) * 1.2, this.zemin); };
 
   // ---------------- İsabet ----------------
   var Savas = {
@@ -343,7 +371,7 @@
     dalga: function (s, h) {
       D.sars(4, 0.35); D.toz(s.x - 20, s.z, 6); D.toz(s.x + 20, s.z, 6);
       D.varliklar.forEach(function (t) {
-        if (t.takim === s.takim || t.yok || t.y > 4 || t.yerde() || t.dokunulmaz > 0) return;
+        if (t.takim === s.takim || t.yok || t.y > t.zemin + 4 || t.yerde() || t.dokunulmaz > 0) return;
         if (Math.abs(t.x - s.x) <= h.dalga && Math.abs(t.z - s.z) <= h.dz) {
           var r = t.hasarAl(s, h, t.x >= s.x ? 1 : -1);
           if (r && s.vurdu) s.vurdu(t, h, r);
@@ -352,7 +380,7 @@
     },
     // Derinliğe göre sıralı çizim
     ciz: function (c) {
-      var l = D.varliklar.concat(D.nesneler, D.esyalar, D.mermiler).sort(function (a, b) { return (a.z - (a.durum === "tutuldu" ? 0.1 : 0)) - (b.z - (b.durum === "tutuldu" ? 0.1 : 0)); });
+      var l = D.varliklar.concat(D.nesneler, D.esyalar, D.mermiler, window.Arazi ? Arazi.cizilecekler() : []).sort(function (a, b) { return (a.z - (a.durum === "tutuldu" ? 0.1 : 0)) - (b.z - (b.durum === "tutuldu" ? 0.1 : 0)); });
       l.forEach(function (v) { v.golgeCiz(c); });
       l.forEach(function (v) { v.ciz(c); });
     }

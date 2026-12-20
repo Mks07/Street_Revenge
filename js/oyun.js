@@ -20,25 +20,43 @@
   // ---------- Bölüm kurulumu ----------
   O.bolumBaslat = function (no, oyuncular) {
     var v = Bolumler.LISTE[no - 1];
-    D.sifirla(v.uzunluk);
-    O.arka = Arka.olustur(no, v.uzunluk);
     O.bolum = new Bolumler.Bolum(no);
-    if (window.Esyalar) Esyalar.kur(v);
-    O.sure = v.sure; O.kayip = 0; O.bolumSaat = 0;
+    O.sure = v.sure; O.kayip = 0; O.bolumSaat = 0; O.zafer = false; O.bitisT = 0; O.perde = 0;
     O.oyuncular = oyuncular;
-    oyuncular.forEach(function (o, i) {
-      o.x = 70 + i * 30; o.z = 24 + i * 18; o.y = 0; o.vx = o.vy = o.vz = 0; o.yon = 1; o.yok = false;
-      o.can = o.canMaks; o.durumAyarla("bekle", "durus", 1.6);
+    oyunculariYerlestir();
+  };
+  // Kısım başında oyuncular solda, güvenli zeminde
+  function oyunculariYerlestir() {
+    O.oyuncular.forEach(function (o, i) {
+      if (o.hak <= 0) return;
+      o.x = 70 + i * 30; o.z = 24 + i * 18; o.y = 0; o.vx = o.vy = o.vz = 0; o.yon = 1; o.yok = false; o.gizli = false; o.dustu = false;
+      o.zemin = 0; o.silah = null; o.tasinan = null; o.tutan = null; o.tutulan = null;
+      if (window.Arazi) for (var dz = 0; dz < 58 && Arazi.zemin(o.x, o.z) !== 0; dz += 6) o.z = (24 + dz) % 58;
+      o.durumAyarla("bekle", "durus", 1.6);
       D.varliklar.push(o);
     });
-  };
-  O.yeniOyun = function () {
-    O.bolumBaslat(1, [new Oyuncu(0, "alex")]);
+  }
+  // Yeniden doğma yeri: kameranın solunda düz ve güvenli zemin
+  function guvenliYer(o) {
+    o.x = D.kam.x + 80; o.z = 30;
+    if (!window.Arazi) return;
+    for (var dx = 0; dx < 260; dx += 10) for (var z = 10; z < 58; z += 8) if (Arazi.zemin(D.kam.x + 60 + dx, z) === 0) { o.x = D.kam.x + 60 + dx; o.z = z; return; }
+  }
+  O.yeniOyun = function (no) {
+    O.bolumBaslat(no || 1, [new Oyuncu(0, "alex")]);
   };
 
   // ---------- Güncelleme ----------
   function oynaGuncelle(dt) {
     if (bas("dur")) { gec("duraklat"); ses("sec"); return; }
+    // Kısım geçişi: perde kararır, sonraki kısım kurulur, perde açılır
+    if (O.gecis) {
+      O.gecis += dt;
+      if (O.gecis > 0.6 && !O.gecisKuruldu) { O.gecisKuruldu = true; O.bolum.kisimKur(O.bolum.kisimNo + 1); oyunculariYerlestir(); }
+      O.perde = O.gecis < 0.6 ? O.gecis / 0.6 : Math.max(0, 1 - (O.gecis - 0.6) / 0.5);
+      if (O.gecis > 1.1) { O.gecis = 0; O.perde = 0; }
+      return;
+    }
     if (D.durak > 0) { D.durak--; O.oyuncular.forEach(function (o) { o.tamponla(); }); D.parcaGuncelle(dt * 0.25); D.kamera(0, O.oyuncular); return; }
     O.bolumSaat += dt;
     O.oyuncular.forEach(function (o) { o.kontrol(dt); });
@@ -52,6 +70,7 @@
     });
     O.bolum.guncelle(dt);
     if (window.Esyalar) Esyalar.guncelle(dt);
+    if (window.Arazi) Arazi.guncelle(dt);
     D.kamera(dt, O.oyuncular);
     D.parcaGuncelle(dt);
 
@@ -65,11 +84,13 @@
     O.oyuncular.forEach(function (o) {
       if (!o.yok && o.durum === "olu" && o.t > 1.4) {
         o.hak--; O.kayip++;
-        if (o.hak > 0) { o.x = D.kam.x + 80; o.z = 30; o.canlan(); }
+        if (o.hak > 0) { guvenliYer(o); o.canlan(); }
         else { o.yok = true; D.varliklar = D.varliklar.filter(function (v) { return v !== o; }); }
       }
     });
     if (O.oyuncular.every(function (o) { return o.yok; })) { gec("devam"); O.devamSay = 9.99; ses("bitti"); return; }
+    // Kısım sonu: oyuncu sağ kenara varınca sonraki kısım
+    if (O.bolum.kisimSonu && O.oyuncular.some(function (o) { return !o.yok && o.x > D.uzunluk - 28; })) { O.bolum.kisimSonu = false; O.gecis = 0.0001; O.gecisKuruldu = false; ses("onay"); return; }
     // Bölüm sonu
     if (O.bolum.bitti && !D.varliklar.some(function (v) { return v.takim === "dusman"; })) {
       O.bitisT = (O.bitisT || 0) + dt;
@@ -106,7 +127,7 @@
         O.devamSay -= dt;
         if (onay() && O.t > 0.5) {
           ses("baslat");
-          O.oyuncular.forEach(function (o) { o.hak = 3; o.puan = 0; o.x = D.kam.x + 80; o.z = 30; o.canlan(); D.varliklar.push(o); });
+          O.oyuncular.forEach(function (o) { o.hak = 3; o.puan = 0; guvenliYer(o); o.canlan(); D.varliklar.push(o); });
           gec("oyna");
         } else if (bas("zipla")) O.devamSay = Math.floor(O.devamSay) - 0.01;
         if (O.devamSay <= 0) { gec("bitti"); }
@@ -115,19 +136,26 @@
       case "temiz":
         if (O.t > 1 && O.t % 0.06 < 1 / 60 && O.sonuc.sayac < 3) ses("para");
         if (O.t > 1.2) O.sonuc.sayac = Math.min(3, O.sonuc.sayac + dt * 1.5);
-        if (O.t > 2.5 && onay()) gec("demo");
+        if (O.t > 2.5 && onay()) {
+          var no = O.bolum.no;
+          if (no < Bolumler.LISTE.length) { O.oyuncular.forEach(function (o) { o.yok = false; }); O.bolumBaslat(no + 1, O.oyuncular); gec("hikaye"); }
+          else gec("final");
+        }
         break;
-      case "demo": if (O.t > 1 && onay()) gec("baslik"); break;
+      case "final": D.zaman += dt; if (O.t > 4 && onay()) gec("baslik"); break;
     }
   }
 
   // ---------- Çizim ----------
   function sahneCiz(c) {
-    O.arka.ciz(c, D.kam.x, D.zaman, D.kam.sx, D.kam.sy);
+    O.bolum.arka.ciz(c, D.kam.x, D.zaman, D.kam.sx, D.kam.sy, O.bolum.durum);
+    if (window.Arazi) Arazi.zeminCiz(c);
     D.lekeCiz(c);
     Savas.ciz(c);
     D.parcaCiz(c);
+    if (window.Arazi) Arazi.karanlikCiz(c);
     Hud.ciz(c, O);
+    if (O.perde > 0) karart(c, Math.min(1, O.perde));
   }
 
   function karart(c, a) { P.kutu(c, 0, 0, W, H, "rgba(0,0,0," + a + ")"); }
@@ -169,7 +197,7 @@
       var dok = window.Dokunma && Dokunma.acik();
       P.yazi(c, dok ? "TAP TO START" : "1P: WASD MOVE  J PUNCH  K KICK  L JUMP", W / 2, 168, "#c9c3e6", { hiza: "orta", golge: "#000" });
       P.yazi(c, dok ? "A+B: SPECIAL" : "J+K SPECIAL  BACK+ATTACK  P PAUSE", W / 2, 180, "#9a94b8", { hiza: "orta", golge: "#000" });
-      P.yazi(c, "(C) 2026 NEON FIST GAMES - DEMO", W / 2, 202, "#5d5878", { hiza: "orta" });
+      P.yazi(c, "(C) 2026 NEON FIST GAMES", W / 2, 202, "#5d5878", { hiza: "orta" });
       return;
     }
     if (d === "hikaye") {
@@ -201,7 +229,7 @@
         P.yazi(c, Math.max(0, Math.floor(O.devamSay)), W / 2, 100, "#ffe14d", { olcek: 5, hiza: "orta", kenar: "#3a1a00" });
         if (yanip()) P.yazi(c, "PRESS START", W / 2, 154, "#c9c3e6", { hiza: "orta" });
       } else P.yazi(c, "GAME OVER", W / 2, 90, "#ff3b3b", { olcek: 4, hiza: "orta", kenar: "#000" });
-    } else if (d === "temiz" || d === "demo") {
+    } else if (d === "temiz" || d === "final") {
       karart(c, 0.65);
       if (d === "temiz") {
         var s = O.sonuc, k = s.sayac;
@@ -215,10 +243,12 @@
         }
         if (O.t > 2.5 && yanip()) P.yazi(c, "PRESS START", W / 2, 196, "#8a84a8", { hiza: "orta" });
       } else {
-        P.yazi(c, "DEMO COMPLETE", W / 2, 60, "#ffe14d", { olcek: 3, hiza: "orta", kenar: "#3a1a00" });
-        P.yazi(c, "BRUNO IS DOWN. BUT VICTOR KANE IS WAITING...", W / 2, 104, "#e8e4f4", { hiza: "orta" });
-        P.yazi(c, "7 MORE STAGES COMING SOON", W / 2, 124, "#7fe3ff", { hiza: "orta" });
-        if (O.t > 1 && yanip()) P.yazi(c, "PRESS START", W / 2, 180, "#8a84a8", { hiza: "orta" });
+        var son = ["VICTOR KANE IS FINISHED.", "THE BLACK COBRA GANG IS NO MORE.", "AT DAWN THE BROTHERS WALK HOME", "THROUGH STREETS THAT ARE THEIRS AGAIN."];
+        P.yazi(c, "THE END", W / 2, 28, "#ffe14d", { olcek: 4, hiza: "orta", kenar: "#3a1a00" });
+        var hf = Math.floor((O.t - 0.6) * 30);
+        son.forEach(function (s, i) { var n = Math.max(0, Math.min(s.length, hf)); hf -= s.length + 5; P.yazi(c, s.slice(0, n), W / 2, 78 + i * 14, "#e8e4f4", { hiza: "orta" }); });
+        P.yazi(c, "FINAL SCORE  " + O.oyuncular[0].puan, W / 2, 148, "#7fe3ff", { olcek: 2, hiza: "orta", kenar: "#000" });
+        if (O.t > 4 && yanip()) P.yazi(c, "PRESS START", W / 2, 196, "#8a84a8", { hiza: "orta" });
       }
     }
   }
