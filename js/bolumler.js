@@ -246,6 +246,7 @@
     this.patron = null; this.patronlar = []; this.bitti = false; this.kisimSonu = false; this.patronYazi = 0; this.ofkeYazi = 0; this.yardimGeldi = false;
     D.sifirla(k.uzunluk);
     if (window.Arazi) Arazi.kur(Object.assign({ stil: k.stil }, k.arazi || {}));
+    if (window.Hava) Hava.kur(k.arka);
     if (window.Esyalar) Esyalar.kur(k);
     D.kam.kilit = k.dalgalar.length ? k.dalgalar[0].kx : k.uzunluk - W;
     this.arka = Arka.olustur(k.arka, k.uzunluk);

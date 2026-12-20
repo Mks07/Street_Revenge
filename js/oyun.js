@@ -21,7 +21,7 @@
   O.bolumBaslat = function (no, oyuncular) {
     var v = Bolumler.LISTE[no - 1];
     O.bolum = new Bolumler.Bolum(no);
-    O.sure = v.sure; O.kayip = 0; O.bolumSaat = 0; O.zafer = false; O.bitisT = 0; O.perde = 0;
+    O.sure = v.sure; O.kayip = 0; O.koYazi = 0; O.bolumSaat = 0; O.zafer = false; O.bitisT = 0; O.perde = 0;
     O.oyuncular = oyuncular;
     oyunculariYerlestir();
   };
@@ -74,6 +74,10 @@
       if (O.gecis > 1.1) { O.gecis = 0; O.perde = 0; }
       return;
     }
+    // Patron yenilince kısa ağır çekim (yalnız oyun adımı yavaşlar)
+    if (D.yavas > 0) { D.yavas -= dt; dt *= 0.3; }
+    if (O.koYazi > 0) O.koYazi -= dt / (D.yavas > 0 ? 0.3 : 1);
+    if (window.Hava) Hava.guncelle(dt);
     if (D.durak > 0) { D.durak--; O.oyuncular.forEach(function (o) { o.tamponla(); }); D.parcaGuncelle(dt * 0.25); D.kamera(0, O.oyuncular); return; }
     katil();
     O.bolumSaat += dt;
@@ -129,6 +133,23 @@
     gec("temiz");
   }
 
+  // Duruma göre müzik: başlık, bölüm parçası, patron (8. bölümde son patron parçası), bölüm sonu, oyun sonu, final
+  function muzikSec() {
+    if (!window.Muzik) return;
+    var d = O.durum, b = O.bolum, ad = null;
+    if (d === "baslik") ad = "baslik";
+    else if ((d === "hikaye" || d === "oyna" || d === "duraklat") && b) {
+      var pt = b.patronlar && b.patronlar.some(function (p) { return !p.sil && p.can > 0 && !p.klon; });
+      ad = pt && d !== "hikaye" ? (b.no === 8 ? "kane" : "patron") : "b" + b.no;
+    }
+    else if (d === "temiz") ad = "temiz";
+    else if (d === "bitti") ad = "bitti";
+    else if (d === "final") ad = "son";
+    Muzik.cal(ad);
+    Muzik.kis(d === "duraklat");
+  }
+  O.muzikSec = muzikSec;
+
   function guncelle(dt) {
     O.t += dt;
     switch (O.durum) {
@@ -162,6 +183,7 @@
         break;
       case "final": D.zaman += dt; if (O.t > 4 && onay()) gec("baslik"); break;
     }
+    muzikSec();
   }
 
   // ---------- Çizim ----------
@@ -171,8 +193,11 @@
     D.lekeCiz(c);
     Savas.ciz(c);
     D.parcaCiz(c);
+    if (window.Hava) Hava.ciz(c);
     if (window.Arazi) Arazi.karanlikCiz(c);
+    if (window.Hava) Hava.flasCiz(c);
     Hud.ciz(c, O);
+    if (O.koYazi > 0) { c.globalAlpha = Math.min(1, O.koYazi * 2); P.yazi(c, "K.O.!", W / 2, 78, "#ffe14d", { olcek: 5, hiza: "orta", kenar: "#3a1a00" }); c.globalAlpha = 1; }
     if (O.perde > 0) karart(c, Math.min(1, O.perde));
   }
 
@@ -211,6 +236,7 @@
       figur(c, 54, 206, "alex", 1, "durus", O.t, 2);
       figur(c, W - 54, 206, "daniel", -1, "durus", O.t + 0.4, 2);
       logoYazi(c, 22);
+      if (window.Muzik) P.yazi(c, "M: MUSIC " + (Muzik.acik() ? "ON" : "OFF"), W - 4, 4, "#8a84a8", { hiza: "sag", golge: "#000" });
       if (yanip()) P.yazi(c, "PRESS START", W / 2, 132, "#ffffff", { olcek: 2, hiza: "orta", kenar: "#000" });
       var dok = window.Dokunma && Dokunma.acik();
       P.yazi(c, dok ? "TAP TO START" : "1P: WASD MOVE  J PUNCH  K KICK  L JUMP", W / 2, 168, "#c9c3e6", { hiza: "orta", golge: "#000" });
@@ -241,6 +267,7 @@
       P.yazi(c, "PUNCH x2 + KICK, PUNCH x3 + KICK: COMBOS", W / 2, 134, "#c9c3e6", { hiza: "orta" });
       P.yazi(c, "WALK INTO A DAZED ENEMY: GRAB", W / 2, 148, "#c9c3e6", { hiza: "orta" });
       P.yazi(c, "DOUBLE TAP: RUN   BACK + ATTACK: HIT BEHIND", W / 2, 162, "#c9c3e6", { hiza: "orta" });
+      if (window.Muzik) P.yazi(c, "M: MUSIC " + (Muzik.acik() ? "ON" : "OFF"), W / 2, 180, "#8a84a8", { hiza: "orta" });
     } else if (d === "devam" || d === "bitti") {
       karart(c, 0.6);
       if (d === "devam") {

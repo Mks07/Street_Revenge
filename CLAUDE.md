@@ -6,9 +6,9 @@ Oyun içi yazılar İngilizce, kod yorumları ve belgeler Türkçe.
 
 ## Durum (2026-12-20)
 
-Aşama 1-7 bitti: 8 bölüm (11 sahne kısmı), 10 sıradan düşman türü, 9 patron (BRUNO, RAZOR, IRONJACK, VIPER, BRUTUS,
-SHADOW, DUKE + DASH, DOPPEL, VICTOR KANE), arazi ve tehlikeler, iki oyunculu ortak oyun, dokunmatik düğmeler (yalnız 1P). Kalan plan sırası:
-8 grafik cilası ve müzik, 9 menüler ve kayıt, 10 denge, zorluk ve testler. Her aşamadan sonra kullanıcı onayı.
+Aşama 1-8 bitti: 8 bölüm (11 sahne kısmı), 10 sıradan düşman türü, 9 patron (BRUNO, RAZOR, IRONJACK, VIPER, BRUTUS,
+SHADOW, DUKE + DASH, DOPPEL, VICTOR KANE), arazi ve tehlikeler, iki oyunculu ortak oyun, müzik (14 parça) ve hava efektleri, dokunmatik düğmeler (yalnız 1P).
+Kalan plan sırası: 9 menüler ve kayıt, 10 denge, zorluk ve testler. Her aşamadan sonra kullanıcı onayı.
 Vercel linki en sonda konuşulacak.
 Kullanıcı kararı (2026-12-20): tür örneği videosundan şu mekanik fikirlerin hepsi alınacak (bölüm, hikâye ve görünüş kopyalanmadan):
 katlı bölümler (merdiven, balkon, platform), tehlikeler (çukur/su, diken, dişli, kapanan kapı, hareketli platform), hareketli sahneler
@@ -23,6 +23,7 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 | `js/motor.js` | Sabit adımlı döngü (1/60), ölçek, girdi: klavye + gamepad + sanal tuş (`Motor`, `Girdi`) |
 | `js/piksel.js` | Keskin piksel çizimi, 5x7 yazı, tohumlu rastgele, renk tonu (`Piksel`) |
 | `js/ses.js` | WebAudio ses efektleri (`Ses`) |
+| `js/muzik.js` | Kodla üretilen özgün müzik: başlık, 8 bölüm, patron, son patron, bölüm sonu, oyun sonu, final; M tuşu açar/kapatır (`Muzik`) |
 | `js/dokunma.js` | Telefon: sanal çubuk, A, B, zıpla, A+B, duraklat; dik ekranda "çevir" uyarısı (`Dokunma`) |
 | `js/dunya.js` | x/z/y koordinatı, kamera ve kilit, sarsıntı, vuruş donması, parçacık, kan (`Dunya`) |
 | `js/arazi.js` | Yükselti, çukur, merdiven, tehlike (pres, bant, dişli, diken, ateş), kapı, karanlık, rüzgâr (`Arazi`) |
@@ -35,6 +36,7 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 | `js/dusman-tipleri.js` | 7 yeni düşman türü ve 8 patron; `Dusman.TIP` kancalarıyla (`DusmanTipleri`) |
 | `js/arka.js` | Bölüm arka planı, paralaks katmanlar (`Arka`) |
 | `js/arka-2-4.js`, `js/arka-5-6.js`, `js/arka-6-8.js` | Bölüm 2-8 sahneleri: metro, tren, fabrika, kulüp, liman, gemi, kule, asansör, üs, çatı (`Arka.SAHNE`) |
+| `js/hava.js` | Ön plan hava efektleri (yağmur, şimşek, kıvılcım, sis, serpinti, toz) ve ekran parlaması; yalnız görsel (`Hava`) |
 | `js/bolumler.js` | Bölüm verisi, dalgalar, kamera kilidi (`Bolumler`) |
 | `js/hud.js` | Can, puan, süre, düşman ve patron çubuğu (`Hud`) |
 | `js/oyun.js` | Durum makinesi ve çizim sırası (`Oyun`) |
@@ -55,6 +57,9 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 Görüntü: `bash tests/calistir.sh shot-baslik shot-oyna shot-kalabalik shot-tut shot-ozel shot-patron`;
 Bölümler: `shot-b2 shot-b2t shot-b3 shot-b4 shot-b5 shot-b5g shot-b6 shot-b6a shot-b7 shot-b8 shot-final`.
 Denge: `TEST_JS=tests/dusman-test.js bash tests/calistir.sh test` (tohumlu; bot her türe ve patrona karşı tek dövüşür, süre ve aldığı hasarı yazar).
+Müzik ölçümü (ses kartı gerekmez; sonuç konsolda): `TEST_JS=tests/muzik-olc.js bash tests/calistir.sh shot-x`, sonra
+`msedge --headless=new --enable-logging=stderr --v=0 "file:///<TEST_OUT>/test.html#x"` çıktısında `MZ` satırları (tepe, ortalama, saniye saniye düzey).
+Efekt görüntüleri: `shot-yagmur shot-ko shot-hits`.
 telefon: `WS=844,390 bash tests/calistir.sh shot-dokunma`. Çıktılar `%TEMP%\street-revenge-test`.
 
 ## Kontroller
@@ -62,6 +67,7 @@ telefon: `WS=844,390 bash tests/calistir.sh shot-dokunma`. Çıktılar `%TEMP%\s
 1P: WASD yürü (çift dokunuş koş), J yumruk, K tekme, L zıpla, J+K özel (can yer), P duraklat. Geri + saldırı arkaya vurur.
 Seriler: J,J,K ve J,J,J,K (bitirici). Sersem rakibe yürü: yakala; J diz, K fırlat (geri basılıysa arkaya).
 Yakalanınca tuşlara art arda bas.
+M müziği açar/kapatır (tarayıcıda hatırlanır). Patron yenilince kısa ağır çekim ve "K.O.!" (`D.yavas`, `Oyun.koYazi`); 1,4 sn içindeki isabetler "N HITS!" sayar.
 Önündeki eşyayı J ile al: yiyecek can, para puan verir; kasa ve varil kaldırılır, J ya da K ile fırlatılır.
 Silahla J vurur (iki vuruşluk seri), K silahı fırlatır. Her isabet dayanıklılığı azaltır (HUD'da noktalar), biterse silah kırılır.
 Yere düşen silahını bırakır. Düşmanlar yerdeki silahı alır, bıçaklı düşman uzaktan fırlatır.

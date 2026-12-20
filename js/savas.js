@@ -306,7 +306,16 @@
     if (this.tasinan && window.Esyalar) { var sl = this.silah; this.silah = null; Esyalar.dusur(this); this.silah = sl; }
     if (this.tutulan) this.birak(false);
     if (this.tutan) { var t = this.tutan; t.tutulan = null; this.tutan = null; t.durumAyarla("bekle", "durus"); }
-    if (this.can <= 0) { this.dus(yonV, Math.max(1.1, h.dusur || 1)); return "ko"; }
+    if (this.can <= 0) {
+      // Patron yenildi: ağır çekim, beyaz parlama, "K.O.!" (son patron daha uzun)
+      if (this.T && this.T.patron && !this.klon) {
+        D.yavas = this.tip === "kane" ? 2.2 : 1.4;
+        if (window.Hava) Hava.parla(0.7, 0.3);
+        if (window.Oyun) Oyun.koYazi = this.tip === "kane" ? 2.6 : 1.8;
+        D.sars(4, 0.3);
+      }
+      this.dus(yonV, Math.max(1.1, h.dusur || 1)); return "ko";
+    }
     if (h.dusur || this.kombo >= 5) { this.dus(yonV, h.dusur || 1); return "dus"; }
     if (this.zirh && this.durum === "saldiri") return "vur";
     this.durumAyarla("sersem", Math.random() < 0.5 ? "sersem" : "sersem2", Math.max(0.3, h.sersem || 0.35));

@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var ctx = null, ana = null, gurultu = null;
+  var ctx = null, ana = null, gurultu = null, son = null;
   var efekt = 0.8;           // ana efekt sesi
   var aktif = 0, SINIR = 12; // aynı anda en çok ses
 
@@ -19,7 +19,7 @@
         // Hafif sıkıştırıcı: üst üste binen vuruşlar patlamasın
         var sik = ctx.createDynamicsCompressor();
         sik.threshold.value = -14; sik.ratio.value = 6;
-        ana.connect(sik); sik.connect(ctx.destination);
+        ana.connect(sik); sik.connect(ctx.destination); son = sik;
         // 1 saniyelik beyaz gürültü tamponu
         gurultu = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
         var d = gurultu.getChannelData(0);
@@ -198,6 +198,9 @@
       }
     },
     efektSes: function () { return efekt; },
+    // Müzik modülü için: ortak ses bağlamı ve sıkıştırıcı girişi (hazır değilse null)
+    baglam: function () { return ctx; },
+    cikis: function () { return son; },
     adlar: Object.keys(EFEKTLER)
   };
 })();

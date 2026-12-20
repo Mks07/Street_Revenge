@@ -24,6 +24,8 @@
     var oran = o.can / o.canMaks, renk = oran > 0.5 ? "#f6d32d" : oran > 0.25 ? "#ff9f1c" : "#ff3b3b";
     if (oran <= 0.25 && Math.floor(Date.now() / 200) % 2) renk = "#ffffff";
     cubuk(c, x, 14, 92, 5, oran, renk);
+    // Vuruş sayacı
+    if (o.seri >= 3 && o.seriT > 0) P.yazi(c, o.seri + " HITS!", sag ? x + 122 : x, 28, o.seri >= 8 ? "#ff7a3f" : "#ffe14d", { kenar: "#3a1a00", hiza: sag ? "sag" : null });
     P.yazi(c, "x" + Math.max(0, o.hak), x + 97, 13, "#fff", { golge: "#000" });
     // Eldeki silah: simge ve dayanıklılık noktaları
     if (o.silah && window.EsyaCiz) {
@@ -74,7 +76,7 @@
         for (var i = 0; i < 6; i++) P.kutu(c, W - 30 + i, 88 + i, 1, 13 - i * 2, "#ffe14d");
       }
       // Patron girişi
-      if (b && b.patronYazi > 0 && (b.yeniPatron || b.patron)) {
+      if (b && b.patronYazi > 0 && !(oyun.koYazi > 0) && (b.yeniPatron || b.patron)) {
         var a = Math.min(1, b.patronYazi * 2), yp = b.yeniPatron || b.patron;
         c.globalAlpha = a;
         P.kutu(c, 0, 72, W, 34, "rgba(0,0,0,0.6)");

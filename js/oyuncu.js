@@ -33,6 +33,8 @@
   };
   O.vurdu = function (t, h, r) {
     if (r === "blok") return;
+    // Vuruş sayacı: 1,4 sn içinde gelen isabetler zincirlenir (HUD "N HITS")
+    this.seri = this.seriT > 0 ? (this.seri || 0) + 1 : 1; this.seriT = 1.4;
     this.puanEkle(h.hasar * 10, t);
     if (r === "ko") { this.puanEkle(t.puan || 500, t); D.puanYazi(t.x, t.z, 60 * (t.olcek || 1), String(t.puan || 500)); }
   };
@@ -42,6 +44,7 @@
     if (this.tampon) { d = Object.assign({}, d, this.tampon); this.tampon = null; }
     this.saat += dt;
     if (this.sonHedefT > 0) this.sonHedefT -= dt;
+    if (this.seriT > 0) this.seriT -= dt;
     if (this.yok) return;
 
     var yatay = (d.sag ? 1 : 0) - (d.sol ? 1 : 0), dikey = (d.asagi ? 1 : 0) - (d.yukari ? 1 : 0);
@@ -112,7 +115,7 @@
     // Bekleyen saldırı tuşu (A+B için iki kare) varken dönme: geri saldırısı yönünü korur
     if (this.inis > 0 || this.bekleyen) { this.vx = 0; this.vz = 0; return; }
 
-    if (tus === "ab" && !this.tasinan) { if (!this.saldir("ozel")) ses("blok"); return; }
+    if (tus === "ab" && !this.tasinan) { if (!this.saldir("ozel")) ses("blok"); else if (window.Hava) Hava.parla(0.25, 0.12, "#fff6c0"); return; }
     if (tus) {
       var Es = window.Esyalar;
       // Taşırken: her saldırı tuşu fırlatır

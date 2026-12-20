@@ -22,7 +22,7 @@
     sifirla: function (uzunluk) {
       D.uzunluk = uzunluk;
       D.kam = { x: 0, kilit: Infinity, sx: 0, sy: 0, sars: 0, sarsGuc: 0 };
-      D.varliklar = []; D.parca = []; D.leke = []; D.durak = 0; D.zaman = 0;
+      D.varliklar = []; D.parca = []; D.leke = []; D.durak = 0; D.zaman = 0; D.yavas = 0;
       D.esyalar = []; D.nesneler = []; D.mermiler = [];
     },
 

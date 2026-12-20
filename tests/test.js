@@ -163,6 +163,8 @@
     araziTestleri();
     // İki oyuncu (aşama 7)
     ikiOyuncuTestleri();
+    // Müzik, hava, cila (aşama 8)
+    cilaTestleri();
 
     // Bot 1. bölümü oynar
     bot();
@@ -267,6 +269,64 @@
         ok(Oyun.durum === "oyna", "bölüm " + v.no + "." + (ki + 1) + " (" + k.arka + ") çalışır", sorun ? sorun + " düşman türü henüz yok" : "türler tamam");
       });
     });
+  }
+
+  function cilaTestleri() {
+    // Parçalar geçerli: melodi yalnız derece, - ve . içerir; ölçüler tam
+    var bozuk = [];
+    Object.keys(Muzik.PARCALAR).forEach(function (ad) {
+      var p = Muzik.PARCALAR[ad], tk = p.melodi.trim().split(/\s+/);
+      if (tk.some(function (t) { return !/^(\d+|-|\.)$/.test(t); }) || tk.length % 8 || p.bas.length !== 16 || !(Muzik.bilgi(ad).sure > 0)) bozuk.push(ad);
+    });
+    ok(!bozuk.length, "müzik parçaları geçerli", Object.keys(Muzik.PARCALAR).length + " parça" + (bozuk.length ? ", bozuk: " + bozuk.join(",") : ""));
+    // Duruma göre parça
+    temiz(); Oyun.gec("baslik"); ilerle(2);
+    ok(Muzik.simdiki() === "baslik", "başlıkta başlık müziği", Muzik.simdiki());
+    var p = oyunaGir(true); ilerle(2);
+    ok(Muzik.simdiki() === "b1", "1. bölüm müziği", Muzik.simdiki());
+    var b = Oyun.bolum.dogur(["bruno", 1, 30, 0]); ilerle(2);
+    ok(Muzik.simdiki() === "patron", "patron gelince patron müziği", Muzik.simdiki());
+    bas("dur"); ilerle(2);
+    ok(Oyun.durum === "duraklat" && Muzik.simdiki() === "patron", "duraklatınca müzik sürer (kısık)", Muzik.simdiki());
+    ilerle(20); bas("dur"); ilerle(2);
+    // Patron K.O.: ağır çekim ve yazı
+    b.x = p.x + 20; b.z = p.z; b.can = 1; b.dokunulmaz = 0; b.durumAyarla("bekle", "durus"); p.yon = 1;
+    b.hasarAl(p, { hasar: 5 }, 1);
+    ok(D.yavas > 0 && Oyun.koYazi > 0, "patron yenilince ağır çekim ve K.O.", "yavas " + D.yavas + ", yazı " + Oyun.koYazi);
+    var t0 = Oyun.bolumSaat; ilerle(60);
+    ok(Oyun.bolumSaat - t0 < 0.6, "ağır çekimde oyun yavaşlar", (Oyun.bolumSaat - t0).toFixed(2) + " sn / 1 sn");
+    ilerle(120);
+    ok(Muzik.simdiki() === "b1" && D.yavas <= 0, "patron bitince bölüm müziği döner", Muzik.simdiki());
+    // Vuruş sayacı
+    p = oyunaGir(true); var e = pasifDusman("brick", p.x + 22, p.z); e.can = 999; p.yon = 1;
+    for (var i = 0; i < 4; i++) { bas("a"); ilerle(16); }
+    ok(p.seri >= 3 && p.seriT > 0, "vuruş sayacı (HITS)", p.seri);
+    ilerle(100);
+    ok(!(p.seriT > 0), "sayaç 1,4 sn sonra söner", p.seriT.toFixed(2));
+    // 8. bölümde son patron müziği
+    p = bolumeGir(8, 0, 0); Oyun.bolum.dogur(["kane", 1, 30, 0]); ilerle(2);
+    ok(Muzik.simdiki() === "kane", "8. bölümde son patron müziği", Muzik.simdiki());
+    // Bölüm sonu, final
+    Oyun.gec("temiz"); Oyun.sonuc = { sure: 0, can: 0, not: "A", sayac: 0 }; ilerle(2);
+    ok(Muzik.simdiki() === "temiz", "bölüm sonu ezgisi", Muzik.simdiki());
+    Oyun.gec("final"); ilerle(2);
+    ok(Muzik.simdiki() === "son", "final müziği", Muzik.simdiki());
+    // M tuşu müziği kapatıp açar
+    var a0 = Muzik.acik();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM" }));
+    var a1 = Muzik.acik();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM" }));
+    ok(a1 === !a0 && Muzik.acik() === a0, "M tuşu müziği açar/kapatır", a0 + " -> " + a1);
+    // Her sahnenin hava efekti kurulur ve çizilir
+    var tur = [];
+    Bolumler.LISTE.forEach(function (v) {
+      v.kisimlar.forEach(function (k, ki) {
+        bolumeGir(v.no, ki, 0); ilerle(120); Motor.cizdir();
+        tur.push(k.arka + ":" + Hava.tur + (Hava.p.length ? "(" + Hava.p.length + ")" : ""));
+      });
+    });
+    ok(tur.every(function (s) { return !/:null/.test(s); }) && tur.filter(function (s) { return /\(\d+\)/.test(s); }).length >= 9, "her sahnede hava efekti", tur.join(" "));
+    temiz();
   }
 
   function ikiOyuncuTestleri() {
@@ -407,6 +467,17 @@
     b7: function () { var p = bolumeGir(7, 0, 1100); koy(p, 1300, 8, 40); ilerle(60 * 2.4); },
     b8: function () { var p = bolumeGir(8, 0, 700); koy(p, 800, 30); ilerle(60); },
     final: function () { var p = bolumeGir(8, 0, 0); p.puan = 123450; Oyun.bolum.bitti = true; ilerle(360); bas("baslat"); ilerle(400); },
+    // Aşama 8: hava ve vuruş efektleri
+    yagmur: function () { var p = oyunaGir(true); ilerle(150); },
+    ko: function () {
+      var p = oyunaGir(true), b = Oyun.bolum.dogur(["bruno", 1, 30, 0]); ilerle(5);
+      b.x = p.x + 24; b.z = p.z; b.y = 0; b.niyet = "cevre"; b.can = 1; b.durumAyarla("bekle", "durus"); p.yon = 1;
+      b.hasarAl(p, { hasar: 5, dusur: 1.2, agir: true }, 1); ilerle(25);
+    },
+    hits: function () {
+      var p = oyunaGir(true), e = pasifDusman("brick", p.x + 22, p.z); e.can = 999; p.yon = 1;
+      for (var i = 0; i < 5; i++) { bas("a"); ilerle(16); }
+    },
     iki: function () {
       ilerle(190); bas("baslat", 1, 1); ilerle(60); bas("baslat"); ilerle(60 * 6);
       G.ayarla(0, "sag", true); G.ayarla(1, "sag", true); ilerle(60 * 2); G.ayarla(0, "sag", false); G.ayarla(1, "sag", false);
