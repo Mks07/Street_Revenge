@@ -10,7 +10,7 @@ Plan bitti (aşama 1-10): 8 bölüm (11 sahne kısmı), 10 sıradan düşman tü
 SHADOW, DUKE + DASH, DOPPEL, VICTOR KANE), arazi ve tehlikeler, iki oyunculu ortak oyun, müzik (14 parça) ve hava efektleri, dokunmatik düğmeler (yalnız 1P),
 menüler (karakter ve bölüm seçimi, alıştırma, ayarlar, puan tablosu, jenerik), zorluk, kayıt ve CONTINUE, görev başlıkları ve portreli konuşmalar.
 Aşama 10: bölüm botu 8 bölümü 3 zorlukta bitirir; bulunan donma hataları düzeltildi, patronlar dengelendi (aşağıda "Denge"). Sırada Vercel linki.
-Çevrim içi iki oyuncu (2026-12-20, kod ve testler hazır; Vercel ve Upstash kurulumu bekliyor): ev sahibi oyunu çalıştırır, katılan görüntüyü alır, tuşunu gönderir. `docs/CEVRIMICI.md`.
+Çevrim içi iki oyuncu (2026-12-20, kod ve testler hazır; GitHub: Mks07/Street_Revenge, Vercel ve Upstash kurulumu bekliyor): ev sahibi oyunu çalıştırır, katılan görüntüyü alır, tuşunu gönderir. `docs/CEVRIMICI.md`.
 Kullanıcı kararı (2026-12-20): tür örneği videosundan şu mekanik fikirlerin hepsi alınacak (bölüm, hikâye ve görünüş kopyalanmadan):
 katlı bölümler (merdiven, balkon, platform), tehlikeler (çukur/su, diken, dişli, kapanan kapı, hareketli platform), hareketli sahneler
 (tren, gemi güvertesi, asansör, çatıda helikopter), karanlık bölüm (yanıp sönen ışık), kapıdan çıkan düşmanlar, portreli konuşma ekranları
