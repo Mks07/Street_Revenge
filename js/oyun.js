@@ -268,7 +268,7 @@
     Hud.ciz(c, O);
     // Çevrim içi ev sahibi: bağlantı göstergesi (görüntüyle katılana da gider)
     var cv = window.Cevrimici, cr = cv && cv.rol();
-    if (cr === "ev" && cv.durum() === "bagli") P.yazi(c, "ONLINE " + cv.ping() + "MS", W - 3, 208, cv.ping() > 150 ? "#ff9a80" : "#5d8a5a", { hiza: "sag", golge: "#000" });
+    if (cr === "ev" && cv.durum() === "bagli") P.yazi(c, "PING " + cv.ping() + (cv.gecikme() ? "  DELAY " + cv.gecikme() : "") + "MS", W - 3, 208, cv.gecikme() > 180 || cv.ping() > 150 ? "#ff9a80" : "#5d8a5a", { hiza: "sag", golge: "#000" });
     else if (cr === "ev" && cv.durum() === "koptu" && yanip(2)) P.yazi(c, "2P CONNECTION LOST", W / 2, 196, "#ff6a6a", { hiza: "orta", golge: "#000" });
     if (O.egitim) { P.kutu(c, 0, 25, W, 11, "rgba(8,6,16,0.6)"); P.yazi(c, "TRAINING   ENTER: NEXT ENEMY   P: MENU", W / 2, 27, "#9ef01a", { hiza: "orta", golge: "#000" }); }
     if (O.koYazi > 0) { c.globalAlpha = Math.min(1, O.koYazi * 2); P.yazi(c, "K.O.!", W / 2, 78, "#ffe14d", { olcek: 5, hiza: "orta", kenar: "#3a1a00" }); c.globalAlpha = 1; }

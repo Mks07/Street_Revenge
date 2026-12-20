@@ -85,7 +85,7 @@
       P.yazi(c, "STREET REVENGE", W / 2, 14, deg, { olcek: 3, hiza: "orta", kenar: "#1a0606" });
       P.yazi(c, "RISE OF THE DRAGONS", W / 2, 40, "#7fe3ff", { hiza: "orta", golge: "#000" });
       var cv = window.Cevrimici;
-      if (cv && cv.evBagli()) P.yazi(c, "ONLINE: 2P CONNECTED  PING " + cv.ping() + " MS", W / 2, 52, "#9ef01a", { hiza: "orta", golge: "#000" });
+      if (cv && cv.evBagli()) P.yazi(c, "ONLINE: 2P CONNECTED  PING " + cv.ping() + (cv.gecikme() ? "  DELAY " + cv.gecikme() : "") + " MS", W / 2, 52, "#9ef01a", { hiza: "orta", golge: "#000" });
       else if (cv && cv.rol() === "ev" && cv.durum() === "koptu") P.yazi(c, "ONLINE: 2P LEFT", W / 2, 52, "#ff6a6a", { hiza: "orta", golge: "#000" });
       liste(c, menuSatirlari(), M.sec, cv && cv.evBagli() ? 70 : 62, 14);
       var z = window.Kayit.zorluk().ad;

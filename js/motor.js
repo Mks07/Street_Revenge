@@ -82,8 +82,11 @@
     var dt = Math.min(0.25, son ? (t - son) / 1000 : ADIM);
     son = t;
     birikim += dt;
-    while (birikim >= ADIM) { adim(); birikim -= ADIM; }
+    var n = 0;
+    while (birikim >= ADIM) { adim(); birikim -= ADIM; n++; }
     ciz(ctx);
+    // Çevrim içi ev sahibi: kare çizildi (yalnız yeni adım varsa yayına gönderilir)
+    if (n && window.Motor.sonra) window.Motor.sonra(ctx);
     requestAnimationFrame(kare);
   }
   function adim() { oku(); guncelle(ADIM); }
@@ -95,7 +98,8 @@
     durdur: function () { calisiyor = false; },
     // Test: döngü olmadan n adım ilerlet ve çiz
     ilerlet: function (n) { for (var i = 0; i < (n || 1); i++) adim(); },
-    cizdir: function () { ciz(ctx); },
+    cizdir: function () { ciz(ctx); if (window.Motor.sonra) window.Motor.sonra(ctx); },
+    sonra: null,
     kur: function (g, c) { guncelle = g; ciz = c; }
   };
 })();

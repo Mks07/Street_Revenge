@@ -67,11 +67,15 @@
   async function baglantiTestleri() {
     var C = Cevrimici, ev = new C.Baglanti("ev", sinyal), mi = new C.Baglanti("misafir", sinyal);
     // Ev sahibinin ekranı değişsin diye tuval düzenli çizilir
-    var cizT = setInterval(function () { Motor.ilerlet(1); Motor.cizdir(); }, 33);
-    var akis = Motor.canvas.captureStream(30);
+    var cizT = setInterval(function () { Motor.ilerlet(1); Motor.cizdir(); }, 16);
+    // Oyundaki gibi: kare kare (requestFrame), her çizimden sonra
+    var akis = Motor.canvas.captureStream(0), vt = akis.getVideoTracks()[0]; vt.contentHint = "motion";
     try { Ses.hazirla(); var ctx = Ses.baglam(), h = ctx.createMediaStreamDestination(); Ses.cikis().connect(h); h.stream.getAudioTracks().forEach(function (t) { akis.addTrack(t); }); } catch (e) { yaz("ses izi eklenemedi: " + e.message); }
     var gelen = [];
-    ev.on("mesaj", function (m) { gelen.push(m); if (m.t === "g") Girdi.uzak(1, C.coz(m.d), C.coz(m.b || 0)); });
+    ev.gSira = 0;
+    ev.on("mesaj", function (m) { gelen.push(m); if (m.t === "g") C.tusAl(ev, m); });
+    // Ev sahibi her karede gecikme işaretini (son tuş paketinin numarası) çizer
+    Motor.sonra = function (c) { if (ev.durum === "bagli") C.isaretCiz(c, ev.gSira & 63); vt.requestFrame(); };
     var video = null;
     mi.on("akis", function (a) {
       if (!video) { video = document.createElement("video"); video.muted = true; video.autoplay = true; video.playsInline = true; document.body.appendChild(video); }
@@ -89,24 +93,35 @@
     // Tuşlar: basılı tutma ve kare arasında basılıp bırakılan tuş
     clearInterval(cizT);  // adımları yalnız test ilerletsin
     Girdi.temizle();
-    mi.gonder({ t: "g", d: C.maske({ sag: true }), b: C.maske({ sag: true }) });
-    await olana(function () { return gelen.length > 0; }, 3000);
-    Motor.ilerlet(1);
+    await olana(function () { return mi.gKanal && mi.gKanal.readyState === "open"; }, 3000);
+    ok(mi.gKanal && mi.gKanal.readyState === "open" && mi.gKanal.ordered === false && ev.gKanal.maxRetransmits === 0, "tuşlar ayrı hızlı kanaldan (sırasız, yeniden göndermesiz)");
+    var S = function (ad) { return C.maske(ad); }, sayac = function (o) { return ["sol", "sag", "yukari", "asagi", "a", "b", "zipla", "baslat", "kos", "dur"].map(function (e) { return o[e] || 0; }); };
+    async function yolla(m) { var n = gelen.length; mi.gonder(m, true); await olana(function () { return gelen.length > n; }, 3000); Motor.ilerlet(1); }
+    await yolla({ t: "g", s: 1, d: S({ sag: true }), c: sayac({ sag: 1 }) });
     ok(Girdi.oyuncu(1).sag && Girdi.oyuncu(1).sagBas, "katılanın basılı tuşu 2P olarak işlenir");
-    mi.gonder({ t: "g", d: 0, b: C.maske({ a: true }) });
-    await olana(function () { return gelen.length > 1; }, 3000);
-    Motor.ilerlet(1);
+    await yolla({ t: "g", s: 2, d: 0, c: sayac({ sag: 1, a: 1 }) });
     var ilk = Girdi.oyuncu(1).aBas; Motor.ilerlet(1);
     ok(ilk && !Girdi.oyuncu(1).aBas && !Girdi.oyuncu(1).sag, "kare arasında basılıp bırakılan tuş kaybolmaz, bir kez sayılır");
+    await yolla({ t: "g", s: 1, d: S({ sag: true }), c: sayac({ sag: 1 }) });
+    ok(!Girdi.oyuncu(1).sag, "geç gelen eski paket atılır");
+    await yolla({ t: "g", s: 4, d: 0, c: sayac({ sag: 1, a: 2 }) });
+    ok(Girdi.oyuncu(1).aBas, "kaybolan paketteki basış sonraki paketle gelir (sayaç)");
 
-    cizT = setInterval(function () { Motor.ilerlet(1); Motor.cizdir(); }, 33);
+    cizT = setInterval(function () { Motor.ilerlet(1); Motor.cizdir(); }, 16);
     // Görüntü ve ses
     await olana(function () { return video && video.videoWidth > 0; }, 8000);
     ok(video && video.videoWidth === 384 && video.videoHeight === 216, "ev sahibinin ekranı katılana gelir (384x216)", video ? video.videoWidth + "x" + video.videoHeight : "video yok");
-    ok(mi.akis && mi.akis.getAudioTracks().length === 1, "ses izi katılana gelir", mi.akis ? mi.akis.getAudioTracks().length : 0);
+    await olana(function () { return mi.sesAkis; }, 3000);
+    ok(mi.sesAkis && mi.sesAkis.getAudioTracks().length === 1 && mi.akis.getAudioTracks().length === 0, "ses ayrı akışla katılana gelir (görüntü sesi beklemez)");
     var c2 = document.createElement("canvas"); c2.width = 384; c2.height = 216;
     var ctx2 = c2.getContext("2d"); C.video = video;
     ok(C.misafirCiz(ctx2), "katılanın tuvaline görüntü çizilir");
+    // Gerçek gecikme: yeni tuş paketi gönder, numarası görüntüde görünene kadar geçen süre
+    C.gonderT = []; C.sonIsaret = -1; C.olcumler = []; C.gecikmeOrt = 0;
+    C.gonderT[5] = performance.now();
+    mi.gonder({ t: "g", s: 5, d: 0, c: sayac({ sag: 1, a: 2 }) }, true);
+    await olana(function () { C.misafirCiz(ctx2); return C.gecikmeOrt > 0; }, 6000);
+    ok(C.sonIsaret === 5 && C.gecikmeOrt > 0 && C.gecikmeOrt < 1000, "gecikme işareti görüntüden okunur, gerçek gecikme ölçülür", C.sonIsaret + ", " + C.gecikmeOrt + " ms");
     C.video = null;
 
     // Ping
@@ -123,7 +138,7 @@
     ev.kapat();
     await olana(function () { return mi.durum === "koptu"; }, 8000);
     ok(mi.durum === "koptu", "ev sahibi ayrılınca katılan 'koptu' olur", mi.durum + " " + mi.hata);
-    clearInterval(cizT);
+    clearInterval(cizT); Motor.sonra = null;
     mi.kapat();
   }
 
