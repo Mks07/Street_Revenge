@@ -78,20 +78,14 @@
     return null;
   };
 
-  // Portre: iskelet 3 kat büyütülür, baş ve omuzlar kutuya kırpılır
-  function portre(c, x, y, k) {
+  // Portre: ayrıntılı büst (Iskelet.portre); yazı akarken ağız oynar. k.yz verilirse yüz ifadesi (kizgin, mutlu ...)
+  function portre(c, x, y, k, konus) {
     var B = 56;
     P.kutu(c, x - 2, y - 2, B + 4, B + 4, "#000");
     P.kutu(c, x - 1, y - 1, B + 2, B + 2, k.renk);
     P.kutu(c, x, y, B, B, "#1a1426");
     for (var i = 0; i < B; i += 4) P.kutu(c, x, y + i, B, 2, "rgba(255,255,255,0.03)");
-    c.save();
-    c.beginPath(); c.rect(x, y, B, B); c.clip();
-    var ol = k.olcek || 1, s = 3 / Math.max(1, ol * 0.9);
-    c.translate(x + B / 2 + (k.sag ? 4 : -4), y + 30 + 44 * ol * s);
-    c.scale(s, s);
-    Iskelet.ciz(c, 0, 0, k.sag ? -1 : 1, Iskelet.poz("durus", (window.Oyun ? Oyun.t : 0), 1.6), k.gor);
-    c.restore();
+    Iskelet.portre(c, x, y, B, k.gor, k.sag ? -1 : 1, { t: window.Oyun ? Oyun.t : 0, konus: konus, yz: k.yz });
   }
 
   // Metni satırlara böl (en çok n karakter)
@@ -109,8 +103,8 @@
     P.kutu(c, 0, y0, W, 74, "rgba(6,4,14,0.88)");
     P.kutu(c, 0, y0, W, 1, s.k.renk);
     var px = s.k.sag ? W - 66 : 10;
-    portre(c, px, y0 + 9, s.k);
     var tx = s.k.sag ? 12 : 78, n = Math.floor(Kn.t * 40);
+    portre(c, px, y0 + 9, s.k, n < s.metin.length);
     P.yazi(c, s.k.ad, tx, y0 + 8, s.k.renk, { golge: "#000" });
     var harf = n;
     sar(s.metin, 46).forEach(function (l, i) {

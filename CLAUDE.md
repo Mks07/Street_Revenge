@@ -28,7 +28,7 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 | `js/dokunma.js` | Telefon: sanal çubuk, A, B, zıpla, A+B, duraklat; dik ekranda "çevir" uyarısı (`Dokunma`) |
 | `js/dunya.js` | x/z/y koordinatı, kamera ve kilit, sarsıntı, vuruş donması, parçacık, kan (`Dunya`) |
 | `js/arazi.js` | Yükselti, çukur, merdiven, tehlike (pres, bant, dişli, diken, ateş), kapı, karanlık, rüzgâr (`Arazi`) |
-| `js/iskelet.js` | Eklemli piksel karakter, ~30 animasyon (`Iskelet`) |
+| `js/iskelet.js` | Eklemli piksel karakter, ~30 animasyon; 9x10 baş, animasyona göre yüz ifadesi (normal, kirp, kizgin, aci, baygin, mutlu); konuşma kutusu için ayrıntılı büst (`Iskelet.portre`) (`Iskelet`) |
 | `js/savas.js` | Hareket tablosu, ortak dövüşçü, isabet, yakalama, fırlatma (`Savas`, `Savasci`) |
 | `js/oyuncu.js` | Karakterler (ALEX, DANIEL), girdi -> hareket, kombo, özel (`Oyuncu`, `KARAKTERLER`) |
 | `js/dusmanlar.js` | Düşman türleri (RAT, SPIKE, BRICK), patron BRUNO, yapay zekâ (`Dusman`) |
@@ -72,6 +72,8 @@ Bot takılırsa çıktıdaki "kaldığı yer" düşmanların durumunu da yazar: 
 Müzik ölçümü (ses kartı gerekmez; sonuç konsolda): `TEST_JS=tests/muzik-olc.js bash tests/calistir.sh shot-x`, sonra
 `msedge --headless=new --enable-logging=stderr --v=0 "file:///<TEST_OUT>/test.html#x"` çıktısında `MZ` satırları (tepe, ortalama, saniye saniye düzey).
 Efekt görüntüleri: `shot-yagmur shot-ko shot-hits`.
+Yüzler: `shot-yuzler shot-yuzler2 shot-yuzler3` (baş 3 kat; satırlarda normal, kızgın, acı, mutlu), portreler: `shot-portreler shot-portreler2` (bütün karakterler; iki karakterin bütün ifadeleri).
+Yüz ifadesi `Iskelet.poz`un döndürdüğü `yz` alanındadır (animasyon adından, `IFADE` tablosu); yeni animasyon tabloda yoksa "kizgin" sayılır. Konuşma satırında `k.yz` ifade verir.
 Menü görüntüleri: `shot-menu shot-karakter shot-zorluk shot-secim shot-ayarlar shot-kontroller shot-gorev shot-konusma shot-konusma2 shot-egitim shot-duraklat shot-skorlar shot-isim shot-jenerik shot-jenerik2`.
 Ağ: `bash tests/calistir.sh ag` (sonuç `SRAG` satırları); ekranlar `shot-online shot-oda shot-katil shot-baglan shot-onlinemenu shot-misafir`. Ayrıntı `docs/CEVRIMICI.md`.
 Testler başta `Kayit.sifirla()` çağırır: profil klasörü kalıcıdır, eski kayıt sonucu değiştirmesin.

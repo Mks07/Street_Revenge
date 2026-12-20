@@ -137,7 +137,7 @@
       // Göz parıltısı
       D.varliklar.forEach(function (v) {
         if (v.takim !== "dusman" || v.yok || v.yerde() || !v.sonNokta) return;
-        var b = v.sonNokta.B, x = D.ex(v.x) + Math.round(b[0] * v.yon) + v.yon * 2, y = D.ey(v.z, v.y) + Math.round(b[1]) - 1;
+        var b = v.sonNokta.B, x = D.ex(v.x) + Math.round(b[0] * v.yon) + v.yon, y = D.ey(v.z, v.y) + Math.round(b[1]) - 1;
         P.kutu(c, x, y, 1, 1, "#ff3030"); P.kutu(c, x - v.yon * 2, y, 1, 1, "#ff3030");
       });
     }

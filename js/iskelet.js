@@ -75,7 +75,7 @@
     dizYedi: { k: k([0.18, { g: 78, b: 40, o1: 25, o2: 20, a1: 5, a2: 25, l1: 14, l2: -22, r1: -18, r2: -14 }], [0.82, EGIK]) },
     tutuldu: { k: k([1, { g: -12, b: 10, o1: 5, o2: 10, a1: -5, a2: 10, l1: 5, l2: 0, r1: -5, r2: 0 }]) },
     blok: { k: k([0.25, { g: -6, o1: 115, o2: 55, a1: 105, a2: 65, b: 5, l1: 22, r1: -20 }], [0.75, { g: -6, o1: 115, o2: 55, a1: 105, a2: 65, b: 5, l1: 22, r1: -20 }]) },
-    zafer: { k: k([0.4, { g: -5, o1: 175, o2: 0, a1: 30, a2: 100 }], [0.6, { g: -5, o1: 175, o2: 0, a1: 30, a2: 100 }]) },
+    zafer: { k: k([0.4, { g: -5, a1: 172, a2: 0, o1: 35, o2: 115 }], [0.6, { g: -5, a1: 172, a2: 0, o1: 35, o2: 115 }]) }, // yumruk arkadaki kolla: yüz görünsün
     // Silahla vuruş, alma, fırlatma, ağır nesne taşıma
     sopa1: { k: k([0.35, { g: -12, o1: 165, o2: 25, a1: 150, a2: 40, b: -5 }], [0.15, { g: 24, o1: 78, o2: -5, a1: 60, a2: 30, l1: 32, r1: -24 }], [0.25, { g: 24, o1: 78, o2: -5, a1: 60, a2: 30, l1: 32, r1: -24 }], [0.25, {}]) },
     sopa2: { k: k([0.32, { g: 0, o1: 20, o2: 150, a1: 10, a2: 120 }], [0.15, { g: 18, o1: 96, o2: 0, a1: 40, a2: 60, l1: 30, r1: -22 }], [0.28, { g: 18, o1: 96, o2: 0, a1: 40, a2: 60, l1: 30, r1: -22 }], [0.25, {}]) },
@@ -105,6 +105,7 @@
         var f = d > 0 ? Math.min(1, Math.max(0, (u - acc) / d)) : 1;
         var p0 = i > 0 ? kk[i - 1][1] : (a.dongu ? kk[kk.length - 1][1] : TEMEL), p1 = kk[i][1], e = ease(f), r = {};
         ALAN.forEach(function (k) { r[k] = p0[k] + (p1[k] - p0[k]) * e; });
+        r.yz = ifade(ad, t);
         return r;
       }
       acc += d;
@@ -120,7 +121,7 @@
     function at(n, a, l) { var d = yonv(a); return [n[0] + d[0] * l, n[1] + d[1] * l]; }
     var H = [p.hx, 0], gr = p.g * Math.PI / 180, sg = Math.sin(gr), cg = Math.cos(gr);
     var N = [H[0] + sg * Lg, H[1] - cg * Lg], M = [H[0] + sg * Lg * 0.55, H[1] - cg * Lg * 0.55];
-    var br = (p.g + p.b) * Math.PI / 180, B = [N[0] + Math.sin(br) * 5.5 * ol, N[1] - Math.cos(br) * 5.5 * ol];
+    var br = (p.g + p.b) * Math.PI / 180, B = [N[0] + Math.sin(br) * 6.3 * ol, N[1] - Math.cos(br) * 6.3 * ol];
     var O = [N[0] - sg * 1.5, N[1] + cg * 1.5];
     var n = {
       H: H, M: M, N: N, B: B, O: O,
@@ -137,7 +138,7 @@
     }
     var enAlt = -1e9;
     ad.forEach(function (k) { if (n[k][1] > enAlt) enAlt = n[k][1]; });
-    if (p.don) enAlt = Math.max(enAlt, n.B[1] + 5 * ol);
+    if (p.don) enAlt = Math.max(enAlt, n.B[1] + 6 * ol);
     ad.forEach(function (k) { n[k] = [n[k][0], n[k][1] - enAlt - 1]; });
     return n;
   }
@@ -174,39 +175,169 @@
     var Hk = [n.H[0] + (n.M[0] - n.H[0]) * 0.25, n.H[1] + (n.M[1] - n.H[1]) * 0.25];
     P.cizgi(c, X(n.H), Y(n.H), X(Hk), Y(Hk), bel, R(gr.kemer || "#2a2030"));
     bacak(n.dz1, n.ay1, n.ua1, 0);
-    bas(c, X(n.B), Y(n.B), yon, gr, ol, beyaz, KEN);
+    bas(c, X(n.B), Y(n.B), yon, gr, ol, beyaz, KEN, p.yz);
     kol(n.de1, n.el1, 0);
     if (o.alfa != null) c.globalAlpha = 1;
     return n;
   }
 
-  // Baş: pikselden kutu; saç biçimi gr.sacTip
-  function bas(c, cx, cy, yon, gr, ol, beyaz, KEN) {
-    var w = Math.round(7 * Math.sqrt(ol)), h = Math.round(8 * Math.sqrt(ol)), x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2);
+  // Baş: pikselden kutu (9x10, büyük gövdede ölçekli); yüz önde (sağa bakarken sağda). gr.sacTip saç biçimi.
+  // yz: yüz ifadesi (normal, kirp, kizgin, aci, baygin, mutlu); Iskelet.poz animasyon adından verir.
+  function bas(c, cx, cy, yon, gr, ol, beyaz, KEN, yz) {
+    var so = Math.sqrt(ol), w = Math.round(9 * so), h = Math.round(10 * so), x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2);
     function R(r) { return beyaz ? "#ffffff" : r; }
     // yerel kutu: lx soldan (yüzün arkası 0, önü w) -> ekrana aynalı
     function L(lx, ly, lw, lh, r) {
       var sx = yon > 0 ? x0 + lx : x0 + (w - lx - lw);
       P.kutu(c, sx, y0 + ly, lw, lh, R(r));
     }
+    var ten = gr.ten, golge = P.ton(ten, 0.8), koyu = P.ton(ten, 0.66), s = gr.sac, t = gr.sacTip;
+    var ey = Math.round(h * 0.42), my = h - 3;                // göz ve ağız satırı
+    var kas = gr.kas || (t === "kel" || t === "sapka" ? P.ton(ten, 0.5) : P.ton(s, 0.8));
+    // Burun kutudan bir piksel taşar (yandan görünüş): önce kenarı
+    L(w, ey, 2, 4, KEN);
     P.kutu(c, x0 - 1, y0 - 1, w + 2, h + 2, KEN);
-    L(0, 0, w, h, gr.ten);
-    L(w - 1, h - 3, 1, 1, P.ton(gr.ten, 0.8));
-    var s = gr.sac, t = gr.sacTip;
+    L(0, 0, w, h, ten);
+    L(w, ey + 1, 1, 2, ten); L(w - 1, ey + 3, 1, 1, golge);    // burun ve altı
+    L(0, h - 1, w - 2, 1, golge); L(0, 1, 1, h - 1, golge);    // çene altı ve ense gölgesi
+    L(w - 2, h - 1, 1, 1, golge);
+    // Kulak
+    L(3, ey, 1, 3, golge); L(2, ey + 1, 1, 1, koyu);
+    // Saç
+    var isik = P.ton(s, 1.35);
     if (t === "sivri") {
-      L(0, 0, w, 2, s); L(0, 0, 2, 5, s);
-      L(0, -2, 2, 2, s); L(3, -2, 2, 2, s); L(w - 2, -1, 2, 1, s); L(-1, 1, 1, 3, s);
-    } else if (t === "kisa") { L(0, 0, w, 2, s); L(0, 0, 2, 4, s); }
-    else if (t === "uzun") { L(0, 0, w, 2, s); L(0, 0, 2, h + 3, s); L(-1, 2, 1, h, s); }
-    else if (t === "ibik") { L(1, -4, 3, 4, s); L(1, 0, 3, 1, s); }
-    else if (t === "sapka") { L(0, -1, w, 3, gr.sapka || s); L(w - 1, 1, 3, 1, gr.sapka || s); }
-    else if (t === "kel") { L(2, 1, 2, 1, P.ton(gr.ten, 1.25)); }
+      L(0, 0, w, 2, s); L(0, 0, 2, ey + 1, s); L(2, 0, 1, ey - 1, s);
+      L(0, -2, 2, 2, s); L(3, -3, 2, 3, s); L(6, -2, 2, 2, s); L(w - 2, -1, 2, 1, s); L(-1, 1, 1, 4, s);
+      L(3, -2, 1, 1, isik); L(6, -1, 1, 1, isik); L(w - 3, 2, 2, 1, s);
+    } else if (t === "kisa") { L(0, 0, w, 2, s); L(0, 0, 2, ey + 1, s); L(2, 0, 1, ey - 1, s); L(w - 3, 2, 2, 1, s); L(2, 0, 3, 1, isik); }
+    else if (t === "uzun") { L(0, 0, w, 2, s); L(0, 0, 2, h + 3, s); L(2, 0, 1, ey - 1, s); L(-1, 2, 1, h, s); L(3, 0, 3, 1, isik); L(0, 3, 1, 3, isik); }
+    else if (t === "ibik") { L(2, -5, 3, 5, s); L(2, 0, 3, 1, s); L(3, -4, 1, 2, isik); }
+    else if (t === "sapka") { var sp = gr.sapka || s; L(0, -1, w, 3, sp); L(w - 1, 1, 3, 1, sp); L(1, -1, w - 3, 1, P.ton(sp, 1.3)); L(0, 2, 2, 2, s); }
+    else if (t === "kel") { L(2, 1, 3, 1, P.ton(ten, 1.25)); L(3, 2, 1, 1, P.ton(ten, 1.15)); }
     if (gr.bant) { L(0, 2, w, 1, gr.bant); L(-2, 2, 2, 1, gr.bant); L(-3, 3, 1, 1, gr.bant); }
-    if (gr.gozluk) L(Math.floor(w / 2) - 1, 3, Math.ceil(w / 2) + 1, 2, "#0d0d12");
-    else L(w - 2, 3, 1, 2, "#140c18");
-    if (gr.sakal) L(Math.floor(w / 2), h - 2, Math.ceil(w / 2), 2, gr.sakal);
+    // Göz ve kaş: ifadeye göre
+    var ex = w - 4, kapali = yz === "kirp" || yz === "aci" || yz === "baygin";
+    if (gr.gozluk) {
+      L(ex - 1, ey, 5, 2, "#0d0d12"); L(ex, ey, 1, 1, "#5a6a80");
+      if (yz === "kizgin") L(ex - 1, ey - 1, 3, 1, kas);
+    } else {
+      if (kapali) L(ex, ey + 1, 2, 1, "#140c18");
+      else if (yz === "kizgin") { L(ex, ey + 1, 2, 1, "#f4efe6"); L(ex + 1, ey + 1, 1, 1, "#140c18"); }
+      else { L(ex, ey, 2, 2, "#f4efe6"); L(ex + 1, ey, 1, 2, "#140c18"); }
+      if (yz === "kizgin") { L(ex - 1, ey - 2, 1, 1, kas); L(ex, ey - 1, 2, 1, kas); }      // çatık: burna doğru iner
+      else if (yz === "aci" || yz === "mutlu") { L(ex - 1, ey - 1, 1, 1, kas); L(ex, ey - 2, 2, 1, kas); } // kalkık
+      else L(ex - 1, ey - 1, 3, 1, kas);
+    }
+    if (gr.sakal) L(Math.floor(w / 2) - 1, h - 3, Math.ceil(w / 2) + 1, 3, gr.sakal);
+    // Ağız
+    var dudak = gr.sakal ? P.ton(gr.sakal, 0.55) : "#5a2228";
+    if (yz === "aci") { L(w - 3, my - 1, 2, 2, "#2a0a10"); }
+    else if (yz === "kizgin") { L(w - 4, my, 3, 1, dudak); L(w - 4, my + 1, 1, 1, dudak); }
+    else if (yz === "mutlu") { L(w - 4, my - 1, 1, 1, dudak); L(w - 3, my, 2, 1, dudak); }
+    else L(w - 3, my, 2, 1, dudak);
     if (gr.yara) L(w - 3, 1, 1, 3, "#c86a6a");
   }
 
-  window.Iskelet = { poz: poz, ciz: ciz, A: A, TEMEL: TEMEL, noktalar: noktalar };
+  // Animasyon adından yüz ifadesi; dururken ara sıra göz kırpar
+  var IFADE = {
+    aci: ["sersem", "sersem2", "dus", "kalk", "egik", "dizYedi", "tutuldu"], baygin: ["yerde"], mutlu: ["zafer", "alay"],
+    normal: ["durus", "yuru", "kos", "ziplaHazir", "havada", "tasiDur", "tasiYuru", "tirman", "egil"]
+  };
+  var IFADE_AD = {};
+  Object.keys(IFADE).forEach(function (yz) { IFADE[yz].forEach(function (a) { IFADE_AD[a] = yz; }); });
+  function ifade(ad, t) {
+    var yz = IFADE_AD[ad] || "kizgin";
+    if (yz === "normal" && (t % 3.3) > 3.17) yz = "kirp";
+    return yz;
+  }
+
+  // ---------- Portre (konuşma kutusu): baş ve omuzlar, yarım profil ----------
+  // 28x28 birimlik ızgarada parça parça kurulur, sonra dolu birimlerin çevresine kenar çizgisi eklenir.
+  // x, y: kutunun sol üstü; B: kutu boyu (piksel; birim = B / 28). yon: 1 sağa bakar. o: { t (göz kırpma), konus (ağız oynar), yz }
+  function portre(c, x, y, B, gr, yon, o) {
+    o = o || {};
+    var N = 28, u = B / N, g = [];
+    for (var i = 0; i < N; i++) g.push(new Array(N));
+    function S(gx, gy, gw, gh, r) {
+      gy += 1; // sivri saç kutunun üstünde kesilmesin
+      for (var yy = gy; yy < gy + gh; yy++) for (var xx = gx; xx < gx + gw; xx++) if (yy >= 0 && yy < N && xx >= 0 && xx < N) g[yy][xx] = r;
+    }
+    var ten = gr.ten, golge = P.ton(ten, 0.82), koyu = P.ton(ten, 0.64), s = gr.sac || "#222", t = gr.sacTip, isik = P.ton(s, 1.35);
+    var ust = gr.ust || "#444", kas = gr.kas || (t === "kel" || t === "sapka" ? P.ton(ten, 0.5) : P.ton(s, 0.8));
+    var BEYAZ = "#f4efe6", GOZ = "#2a1a12", SIYAH = "#0c0808";
+    var yz = o.yz || "normal";
+    if (yz === "normal" && o.t != null && (o.t % 3.4) > 3.26) yz = "kirp";
+    // Omuzlar ve göğüs
+    var kolsuz = gr.kol === "yok";
+    S(5, 21, 18, 1, ust); S(3, 22, 22, 6, ust);
+    if (kolsuz) { S(3, 22, 4, 6, ten); S(21, 22, 4, 6, ten); S(4, 21, 2, 1, ten); S(22, 21, 2, 1, ten); S(7, 22, 1, 6, P.ton(ust, 0.8)); S(20, 22, 1, 6, P.ton(ust, 0.8)); }
+    else { S(7, 23, 1, 5, P.ton(ust, 0.8)); S(20, 23, 1, 5, P.ton(ust, 0.8)); S(4, 22, 3, 1, P.ton(ust, 1.2)); }
+    if (gr.ic) { S(12, 22, 5, 1, gr.ic); S(13, 23, 3, 2, gr.ic); S(14, 25, 1, 2, gr.ic); }
+    if (gr.desen) { S(10, 24, 1, 4, gr.desen); S(18, 24, 1, 4, gr.desen); }
+    // Boyun
+    S(11, 18, 7, 4, ten); S(11, 18, 7, 1, koyu); S(11, 19, 2, 3, golge);
+    // Baş (yarım profil: yüzün önü sağda)
+    S(9, 3, 12, 1, ten); S(8, 4, 14, 13, ten); S(9, 17, 12, 1, ten); S(11, 18, 9, 1, ten);
+    S(8, 5, 1, 11, golge); S(9, 16, 3, 2, golge); S(11, 18, 9, 1, golge); S(20, 16, 1, 1, golge);
+    S(9, 9, 2, 4, golge); S(10, 10, 1, 2, koyu);                        // kulak
+    S(22, 11, 1, 3, ten); S(21, 13, 1, 1, golge); S(22, 14, 1, 1, koyu); // burun
+    S(19, 12, 2, 1, P.ton(ten, 0.92));                                    // yanak
+    // Saç
+    if (t === "kisa" || t === "sivri") {
+      S(8, 2, 13, 3, s); S(9, 1, 10, 1, s); S(8, 4, 3, 6, s); S(7, 4, 1, 5, s); S(17, 4, 4, 1, s);
+      S(11, 1, 5, 1, isik);
+      if (t === "sivri") { S(9, 0, 2, 2, s); S(12, 0, 2, 1, s); S(15, 0, 2, 2, s); S(18, 1, 2, 2, s); S(20, 2, 2, 2, s); S(6, 3, 1, 3, s); S(15, 0, 1, 1, isik); S(9, 0, 1, 1, isik); }
+    } else if (t === "uzun") {
+      S(8, 2, 13, 3, s); S(9, 1, 10, 1, s); S(6, 4, 5, 18, s); S(7, 3, 2, 1, s); S(17, 4, 4, 2, s); S(16, 4, 1, 1, s);
+      S(7, 6, 1, 12, isik); S(11, 1, 5, 1, isik);
+    } else if (t === "ibik") {
+      S(12, 0, 4, 4, s); S(11, 3, 6, 1, s); S(13, 0, 1, 3, isik); S(8, 5, 3, 4, P.ton(ten, 0.9));
+    } else if (t === "sapka") {
+      var sp = gr.sapka || s;
+      S(9, 1, 12, 1, sp); S(8, 2, 14, 4, sp); S(19, 5, 6, 1, P.ton(sp, 0.8)); S(10, 2, 6, 1, P.ton(sp, 1.3)); S(8, 6, 2, 3, s);
+    } else if (t === "kel") { S(11, 4, 4, 1, P.ton(ten, 1.25)); S(12, 5, 2, 1, P.ton(ten, 1.15)); }
+    if (gr.bant) { S(8, 5, 14, 2, gr.bant); S(5, 6, 3, 1, gr.bant); S(4, 7, 2, 1, gr.bant); S(6, 8, 1, 1, gr.bant); S(9, 5, 4, 1, P.ton(gr.bant, 1.3)); }
+    if (gr.sakal) { S(10, 11, 2, 4, gr.sakal); S(11, 14, 10, 4, gr.sakal); S(12, 18, 7, 1, gr.sakal); S(15, 14, 6, 1, P.ton(gr.sakal, 0.8)); }
+    // Kaşlar ve gözler
+    var kapali = yz === "kirp" || yz === "aci" || yz === "baygin";
+    if (gr.gozluk) {
+      S(12, 9, 5, 3, "#0d0d12"); S(17, 10, 1, 1, "#0d0d12"); S(18, 9, 3, 3, "#0d0d12"); S(9, 10, 3, 1, "#0d0d12");
+      S(13, 9, 2, 1, "#6a7a90"); S(19, 9, 1, 1, "#6a7a90");
+    } else if (kapali) {
+      S(13, 11, 3, 1, SIYAH); S(18, 11, 2, 1, SIYAH);
+      if (yz === "aci") { S(13, 10, 1, 1, SIYAH); S(18, 10, 1, 1, SIYAH); }
+    } else if (yz === "kizgin") {
+      S(13, 11, 3, 1, BEYAZ); S(14, 11, 2, 1, GOZ); S(15, 11, 1, 1, SIYAH); S(13, 10, 3, 1, koyu);
+      S(18, 11, 2, 1, BEYAZ); S(19, 11, 1, 1, SIYAH); S(18, 10, 2, 1, koyu);
+    } else {
+      S(13, 10, 3, 2, BEYAZ); S(14, 10, 2, 2, GOZ); S(15, 10, 1, 2, SIYAH); S(14, 10, 1, 1, "#ffffff");
+      S(18, 10, 2, 2, BEYAZ); S(19, 10, 1, 2, SIYAH);
+      S(13, 9, 3, 1, golge);
+    }
+    if (yz === "kizgin") { S(12, 7, 1, 1, kas); S(13, 8, 2, 1, kas); S(15, 9, 1, 1, kas); S(18, 9, 1, 1, kas); S(19, 8, 2, 1, kas); }
+    else if (yz === "aci" || yz === "mutlu") { S(12, 8, 1, 1, kas); S(13, 7, 3, 1, kas); S(18, 7, 2, 1, kas); S(20, 8, 1, 1, kas); }
+    else { S(12, 8, 4, 1, kas); S(18, 8, 3, 1, kas); }
+    if (gr.yara) S(17, 6, 1, 5, "#c86a6a");
+    // Ağız; konuşurken açılıp kapanır
+    var d = gr.sakal ? P.ton(gr.sakal, 0.5) : "#5a2228", AC = "#2a0a10";
+    var acik = o.konus && Math.floor((o.t || 0) * 9) % 2 === 0;
+    if (yz === "aci") { S(16, 15, 3, 2, AC); S(16, 16, 3, 1, "#7a2030"); }
+    else if (acik) { S(16, 15, 4, 2, AC); S(17, 16, 2, 1, "#7a2030"); }
+    else if (yz === "kizgin") { S(16, 14, 4, 1, d); S(16, 15, 4, 1, "#e8e2d4"); S(16, 16, 4, 1, d); }
+    else if (yz === "mutlu") { S(15, 14, 1, 1, d); S(16, 15, 4, 1, d); S(20, 14, 1, 1, d); }
+    else S(16, 15, 4, 1, d);
+    // Çizim: önce kenar (dolu birime komşu boş birimler), sonra dolgu
+    var KEN = gr.kenar || "#140c18";
+    function px(gx, gy, r) {
+      var sx = yon > 0 ? gx : N - 1 - gx;
+      P.kutu(c, Math.round(x + sx * u), Math.round(y + gy * u), Math.round(x + (sx + 1) * u) - Math.round(x + sx * u), Math.round(y + (gy + 1) * u) - Math.round(y + gy * u), r);
+    }
+    function dolu(gx, gy) { return gx >= 0 && gy >= 0 && gx < N && gy < N && g[gy][gx]; }
+    for (var gy = 0; gy < N; gy++) for (var gx = 0; gx < N; gx++) {
+      if (g[gy][gx]) px(gx, gy, g[gy][gx]);
+      else if (dolu(gx - 1, gy) || dolu(gx + 1, gy) || dolu(gx, gy - 1) || dolu(gx, gy + 1)) px(gx, gy, KEN);
+    }
+  }
+
+  window.Iskelet = { poz: poz, ciz: ciz, portre: portre, ifade: ifade, A: A, TEMEL: TEMEL, noktalar: noktalar };
 })();

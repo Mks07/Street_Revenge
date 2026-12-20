@@ -545,6 +545,41 @@
   }
 
   // ---- Ekran görüntüsü sahneleri ----
+  // Yüzler yakından: 8 karakter, satırlarda normal, kızgın, acı, mutlu (baş 3 kat)
+  function yuzSahne(bas) {
+    Oyun.gec("yuzlerTest");
+    var l = [KARAKTERLER.alex.gor, KARAKTERLER.daniel.gor].concat(Object.keys(Dusman.TIP).map(function (k) { return Dusman.TIP[k].gor; }).filter(Boolean)).slice(bas, bas + 8);
+    Motor.kur(function () {}, function (c) {
+      c.fillStyle = "#2a2438"; c.fillRect(0, 0, 384, 216);
+      ["durus", "yumruk1", "sersem", "alay"].forEach(function (a, j) {
+        l.forEach(function (g, i) {
+          var x = i * 48, y = j * 54, ol = g.olcek || 1;
+          c.save(); c.beginPath(); c.rect(x + 1, y + 1, 46, 52); c.clip();
+          c.fillStyle = "#3a3450"; c.fillRect(x + 1, y + 1, 46, 52);
+          var s = 3 / ol; c.translate(x + 24, y + 24 + 47 * ol * s); c.scale(s, s);
+          Iskelet.ciz(c, 0, 0, 1, Iskelet.poz(a, a === "yumruk1" ? 0.05 : 0.3, 0.3), g); c.restore();
+        });
+      });
+    });
+    Motor.cizdir();
+  }
+  function gorler() { return [KARAKTERLER.alex.gor, KARAKTERLER.daniel.gor].concat(Object.keys(Dusman.TIP).map(function (k) { return Dusman.TIP[k].gor; }).filter(Boolean)); }
+  // Portreler: bütün karakterler (portreler), iki karakterin bütün ifadeleri (portreler2)
+  function portreSahne(ifadeler) {
+    Oyun.gec("yuzlerTest");
+    Motor.kur(function () {}, function (c) {
+      c.fillStyle = "#2a2438"; c.fillRect(0, 0, 384, 216);
+      var l = gorler();
+      if (!ifadeler) l.forEach(function (g, i) { var x = 2 + (i % 8) * 48, y = 2 + Math.floor(i / 8) * 71; c.fillStyle = "#1a1426"; c.fillRect(x, y, 44, 44); Iskelet.portre(c, x, y, 44, g, i % 2 ? -1 : 1, {}); });
+      else ["normal", "kirp", "kizgin", "aci", "mutlu", "konus"].forEach(function (yz, i) {
+        [l[0], l[l.length > 14 ? 14 : 3]].forEach(function (g, j) {
+          var x = 4 + i * 63, y = 8 + j * 100; c.fillStyle = "#1a1426"; c.fillRect(x, y, 56, 56);
+          Iskelet.portre(c, x, y, 56, g, 1, yz === "konus" ? { konus: true, t: 0 } : { yz: yz });
+        });
+      });
+    });
+    Motor.cizdir();
+  }
   var SAHNELER = {
     baslik: function () { ilerle(160); ilerle(40); },
     hikaye: function () { ilerle(160); bas("baslat"); ilerle(200); },
@@ -621,6 +656,9 @@
     isim: function () { Kayit.sifirla(); var p = oyunaGir(true); p.puan = 54321; Menu.oyunSonu(3); ilerle(30); bas("yukari"); bas("a"); ilerle(10); },
     jenerik: function () { Menu.jenerikDonus = "menu"; Menu.jenerikAc(false); ilerle(60 * 9); },
     jenerik2: function () { Menu.jenerikDonus = "menu"; Menu.jenerikAc(false); ilerle(60 * 50); },
+    // Bütün karakterlerin yüzleri yakından: üst sıra normal, alt sıra ifadeler (kızgın, acı, baygın, mutlu, kırpma)
+    portreler: function () { portreSahne(false); }, portreler2: function () { portreSahne(true); },
+    yuzler: function () { yuzSahne(0); }, yuzler2: function () { yuzSahne(8); }, yuzler3: function () { yuzSahne(16); },
     // Çevrim içi ekranlar (file:// açılışta ağ kapalı: bağlantı durumu elle verilir)
     online: function () { Cevrimici.kullanilabilir = function () { return true; }; Oyun.gec("online"); ilerle(20); },
     oda: function () { Cevrimici.b = { rol: "ev", durum: "bekliyor", kod: "KMRT", ping: 0 }; Oyun.gec("oda"); ilerle(20); },

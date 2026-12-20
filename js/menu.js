@@ -307,7 +307,7 @@
         var secen = s.o.filter(function (q) { return q.var && q.imlec === i; });
         P.kutu(c, x - 62, 40, 124, 138, secen.length ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.3)");
         var tamam = s.o.some(function (q) { return q.var && q.tamam && q.imlec === i; });
-        figur(c, x, 150, kr.gor, i === 0 ? 1 : -1, tamam ? "zafer" : "durus", Oy.t + i * 0.4, 2);
+        figur(c, x, 150, kr.gor, i === 0 ? 1 : -1, tamam ? "zafer" : "durus", Oy.t + i * 0.4, 1.8);
         P.yazi(c, kr.isim, x, 154, "#ffffff", { olcek: 2, hiza: "orta", kenar: "#000" });
         BIO[k].forEach(function (b, j) { P.yazi(c, b, x, 172 + j * 9, "#9a94b8", { hiza: "orta", golge: "#000" }); });
         s.o.forEach(function (q, no) {
