@@ -211,7 +211,7 @@
     },
     // ---------------- 8 ----------------
     {
-      no: 8, ad: "FINAL REVENGE", yer: "KANE TOWER ROOFTOP - DAWN", sure: 330,
+      no: 8, ad: "FINAL REVENGE", yer: "KANE TOWER ROOFTOP - DAWN", sure: 360,
       hikaye: ["THE TOP OF THE TOWER. THE STORM IS HERE.", "KANE'S HELICOPTER IS WAITING.", "BEFORE HIM STANDS SOMEONE FAMILIAR...", "THIS ENDS TONIGHT."],
       kisimlar: [{
         arka: "cati", uzunluk: 2400, stil: STIL.beton,

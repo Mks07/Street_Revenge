@@ -6,9 +6,9 @@
 
   // Zorluk: alınan / verilen hasar çarpanı, aynı anda saldıran düşman, düşman hızı, düşmanın düşünme süresi, başlangıç hakkı
   var ZORLUK = [
-    { ad: "EASY", alinan: 0.7, verilen: 1.25, saldiriMaks: 1, dusmanHiz: 0.9, bekleme: 1.3, hak: 5 },
-    { ad: "NORMAL", alinan: 1, verilen: 1, saldiriMaks: 2, dusmanHiz: 1, bekleme: 1, hak: 3 },
-    { ad: "HARD", alinan: 1.35, verilen: 0.85, saldiriMaks: 3, dusmanHiz: 1.1, bekleme: 0.8, hak: 3 }
+    { ad: "EASY", alinan: 0.7, verilen: 1.25, saldiriMaks: 1, dusmanHiz: 0.9, bekleme: 1.3, hak: 5, sure: 1.1 },
+    { ad: "NORMAL", alinan: 1, verilen: 1, saldiriMaks: 2, dusmanHiz: 1, bekleme: 1, hak: 3, sure: 1 },
+    { ad: "HARD", alinan: 1.35, verilen: 0.85, saldiriMaks: 3, dusmanHiz: 1.1, bekleme: 0.8, hak: 3, sure: 1.12 }
   ];
 
   // Başlangıç puan tablosu (uydurma oyuncular)

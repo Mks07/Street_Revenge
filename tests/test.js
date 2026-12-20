@@ -171,6 +171,8 @@
 
     // Arazi (aşama 6)
     araziTestleri();
+    // Bot denemesinde bulunan hatalar (aşama 10)
+    hataTestleri();
     // İki oyuncu (aşama 7)
     ikiOyuncuTestleri();
     // Müzik, hava, cila (aşama 8)
@@ -193,6 +195,34 @@
     return p;
   }
   function koy(p, x, z, y) { p.x = x; p.z = z; p.y = y || 0; p.zemin = y || 0; p.vx = p.vy = p.vz = 0; p.durumAyarla("bekle", "durus", 1.6); }
+
+  function hataTestleri() {
+    // 1) Blok yüzeyinin 0,01 içinde aşağı hızla kalan düşen düşman iner (6. bölümde "dus" durumunda donuyordu)
+    var p = oyunaGir(true); p.can = 9999;
+    Oyun.yeniOyun(6, ["alex"]); Oyun.gec("oyna"); p = Oyun.oyuncular[0]; p.can = 9999; p.x = 870; p.z = 30;
+    Oyun.bolum.dalga = 99; D.kam.x = 560; D.kam.kilit = 560;
+    D.varliklar = D.varliklar.filter(function (v) { return v.takim !== "dusman"; });
+    var e = new Dusman("ghost", 911, 0); D.varliklar.push(e); e.niyet = "cevre"; ilerle(2);
+    e.durumAyarla("dus", "dus"); e.y = e.zemin + 0.005; e.vy = -3.3; ilerle(2);
+    ok(e.durum !== "dus", "blok kenarında düşen düşman donmaz, iner", e.durum + " y " + e.y);
+    // 2) Düşen düşman derinlikte kaymaz
+    e.durumAyarla("bekle", "durus"); e.y = e.zemin; e.vy = 0; e.vz = 40; var z0 = e.z; e.dus(1, 1);
+    ok(e.vz === 0, "düşerken derinlik hızı sıfırlanır", e.vz);
+    // 3) Ön kenara dayanan çukur z = 0 şeridini de kapsar (5. bölüm suyu)
+    Oyun.yeniOyun(5, ["alex"]); Oyun.gec("oyna");
+    ok(Arazi.cukurMu(1470, 0) && !Arazi.cukurMu(1470, 30), "kenara dayanan çukur z = 0'ı da kapsar");
+    // 4) Düşman çukur kıyısında takılmaz, kenar boyunca kayar
+    Oyun.bolum.dalga = 99; D.kam.x = 1300; D.kam.kilit = 1300; Oyun.oyuncular[0].x = 1350; D.varliklar = D.varliklar.filter(function (v) { return v.takim !== "dusman"; });
+    e = new Dusman("octo", 1425, 27); D.varliklar.push(e); e.niyet = "cevre"; ilerle(2);
+    e.vx = 60; e.vz = -40; e.durumAyarla("yuru", "yuru"); var x0 = e.x;
+    for (var i = 0; i < 10; i++) { e.vx = 60; e.vz = -40; e.fizik(1 / 60); }
+    ok(x0 > 1420 && e.x > x0 + 2 && !Arazi.cukurMu(e.x, e.z), "düşman çukur kıyısı boyunca kayar", "x " + x0.toFixed(1) + " -> " + e.x.toFixed(1) + " z " + e.z.toFixed(1));
+    // 5) Zorluk bölüm süresini değiştirir
+    Kayit.ayarla("zorluk", 2); Oyun.yeniOyun(1, ["alex"]);
+    var sH = Oyun.sure; Kayit.ayarla("zorluk", 1); Oyun.yeniOyun(1, ["alex"]);
+    ok(sH > Oyun.sure, "HARD bölüm süresi daha uzun", sH + " > " + Oyun.sure);
+    temiz();
+  }
 
   function araziTestleri() {
     // Yüksek blok yürüyerek aşılmaz, merdivenle çıkılır (3. bölüm: 820-1060, z 0-14, h 40)

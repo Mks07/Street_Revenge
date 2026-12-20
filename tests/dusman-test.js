@@ -40,6 +40,7 @@
       }
       if (bekle > 0) bekle--;
       p.can = Math.max(p.can, 1000); // bot ölmesin; hasar ayrıca sayılır
+      Oyun.sure = 999; // bölüm süresi dövüşü kesmesin
       Motor.ilerlet(1); kare++;
     }
     G.temizle();
@@ -58,19 +59,42 @@
     return r;
   }
 
+  function tohumla(t) { var tohum = t; Math.random = function () { tohum = (tohum * 1103515245 + 12345) % 2147483648; return tohum / 2147483648; }; }
+  // Her dövüş kendi tohumlarıyla (biri değişince ötekiler kaymasın), birkaç kez: ortalama ve en kötü
+  var TOHUMLAR = [12345, 777, 4242];
+  function coklu(tipler, sn) {
+    var l = TOHUMLAR.map(function (t, i) { tohumla(t + tipler.join("").length * 31 + i); return olc(tipler, sn); });
+    var ort = function (f) { return Math.round(l.reduce(function (s, r) { return s + f(r); }, 0) / l.length); };
+    return { yendi: l.every(function (r) { return r.yendi; }), sn: ort(function (r) { return r.sn; }), snMaks: Math.max.apply(null, l.map(function (r) { return r.sn; })),
+      hasar: ort(function (r) { return r.hasar; }), hasarMaks: Math.max.apply(null, l.map(function (r) { return r.hasar; })), kalan: l.map(function (r) { return r.kalan; }).join(" | ") };
+  }
+
+  // Hasar kaynağı izi: #test-iz=kane ya da #test-iz=twinA,twinB
+  function hasarIz(tipler) {
+    for (var i = 0; i < 3; i++) {
+      tohumla(TOHUMLAR[i] + tipler.join("").length * 31 + i);
+      var say = {}, p0 = Oyuncu.prototype.hasarAl, dSay = {};
+      Oyuncu.prototype.hasarAl = function (s, h, y) { var r = p0.call(this, s, h, y); var k = (s && s.tip) + ":" + (s && s.hareketAd) + ":" + r; say[k] = (say[k] || 0) + 1; return r; };
+      var d0 = Dusman.prototype.hasarAl, dSay = {};
+      Dusman.prototype.hasarAl = function (s, h, y) { var r = d0.call(this, s, h, y); var k = this.tip + ":" + this.durum + ":" + r; dSay[k] = (dSay[k] || 0) + 1; return r; };
+      var r = olc(tipler, 300);
+      Dusman.prototype.hasarAl = d0;
+      Oyuncu.prototype.hasarAl = p0;
+      yaz("  düşmana: " + JSON.stringify(dSay));
+      yaz(tipler.join("+") + " " + i + ": " + r.sn + " sn hasar " + r.hasar + " " + JSON.stringify(say).slice(0, 600));
+    }
+  }
   function testler() {
-    // Sonuç her çalıştırmada aynı olsun: tohumlu rastgele
-    var tohum = 12345; Math.random = function () { tohum = (tohum * 1103515245 + 12345) % 2147483648; return tohum / 2147483648; };
     var sir = DusmanTipleri.SIRADAN, pat = DusmanTipleri.PATRON;
     sir.forEach(function (t) {
-      var r = olc([t], 60);
-      ok(r.yendi, "bot " + t + " yener", r.sn + " sn, aldığı hasar " + r.hasar);
+      var r = coklu([t], 60);
+      ok(r.yendi, "bot " + t + " yener", "ort " + r.sn + " sn, aldığı hasar ort " + r.hasar + " en çok " + r.hasarMaks);
     });
     var gruplar = pat.filter(function (t) { return t !== "twinA" && t !== "twinB"; }).map(function (t) { return [t]; });
     gruplar.push(["twinA", "twinB"]);
     gruplar.forEach(function (g) {
-      var r = olc(g, 300);
-      ok(r.yendi && r.sn <= 240, "bot " + g.join("+") + " patronunu 240 sn içinde yener", r.sn + " sn, aldığı hasar " + r.hasar + " (oyuncu canı 80), kalan " + r.kalan);
+      var r = coklu(g, 300);
+      ok(r.yendi && r.snMaks <= 240, "bot " + g.join("+") + " patronunu 240 sn içinde yener", "ort " + r.sn + " sn (en uzun " + r.snMaks + "), aldığı hasar ort " + r.hasar + " en çok " + r.hasarMaks + " (oyuncu canı 80)" + (r.yendi ? "" : ", kalan " + r.kalan));
       ok(r.hasar > 0, g.join("+") + " hasar verir", r.hasar);
     });
   }
@@ -83,6 +107,8 @@
     pre.textContent = satir.join("\n"); pre.hidden = false;
   }
 
+  try { var izm = location.hash.match(/^#test-iz=(.+)/); if (izm) { hasarIz(izm[1].split(",")); sonucYaz(); } } catch (err) { __errs.push("istisna " + err.message); sonucYaz(); }
+  // #test: denge testi
   try { if (location.hash === "#test") { testler(); sonucYaz(); } }
   catch (err) { __errs.push("istisna: " + err.message + " " + (err.stack || "").split("\n")[1]); sonucYaz(); }
 })();

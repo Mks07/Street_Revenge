@@ -4,6 +4,7 @@
 #   bash tests/calistir.sh shot-baslik shot-oyna -> ekran görüntüleri (adlar: tests/test.js SAHNELER)
 #   TEST_JS=tests/baska.js bash tests/calistir.sh test -> başka test betiği (ajanların kendi testleri)
 #   WS=844,390 bash tests/calistir.sh shot-dokunma -> başka pencere boyutu
+#   TEST_ARG="z=1&b=3" ... -> test betiğine adres eki (#test-z=1&b=3); tests/bolum-bot.js, tests/dusman-test.js okur
 DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$DIR")"
 export ROOT_URL="file:///$(cygpath -m "$ROOT")/"
@@ -17,7 +18,7 @@ perl -0pe 's#<head>#<head><base href="$ENV{ROOT_URL}"><script>window.__errs=[];w
 URL="file:///$(cygpath -m "$OUT")/test.html"
 OPT=(--headless=new --disable-gpu --no-first-run --disable-extensions --disable-sync --disable-background-networking "--user-data-dir=$(cygpath -w "$OUT")\temizprofil")
 if [ "$1" = test ]; then
-  timeout 300 "$EDGE" "${OPT[@]}" --timeout=240000 --dump-dom "$URL#test" 2>/dev/null > "$OUT/dom.html"
+  timeout 300 "$EDGE" "${OPT[@]}" --timeout=240000 --dump-dom "$URL#test${TEST_ARG:+-$TEST_ARG}" 2>/dev/null > "$OUT/dom.html"
   perl -0ne 'print "$1\n" if /<pre id="SONUC">(.*?)<\/pre>/s' "$OUT/dom.html" | tee "$OUT/sonuc.txt"
   [ -s "$OUT/sonuc.txt" ] || { echo "SONUÇ YOK: $OUT/dom.html dosyasına bakın"; exit 1; }
   if grep -q "^HATA" "$OUT/sonuc.txt" || ! grep -q "^BITTI" "$OUT/sonuc.txt"; then echo "SONUÇ: KALDI"; exit 1; fi

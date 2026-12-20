@@ -6,10 +6,10 @@ Oyun içi yazılar İngilizce, kod yorumları ve belgeler Türkçe.
 
 ## Durum (2026-12-20)
 
-Aşama 1-9 bitti: 8 bölüm (11 sahne kısmı), 10 sıradan düşman türü, 9 patron (BRUNO, RAZOR, IRONJACK, VIPER, BRUTUS,
+Plan bitti (aşama 1-10): 8 bölüm (11 sahne kısmı), 10 sıradan düşman türü, 9 patron (BRUNO, RAZOR, IRONJACK, VIPER, BRUTUS,
 SHADOW, DUKE + DASH, DOPPEL, VICTOR KANE), arazi ve tehlikeler, iki oyunculu ortak oyun, müzik (14 parça) ve hava efektleri, dokunmatik düğmeler (yalnız 1P),
 menüler (karakter ve bölüm seçimi, alıştırma, ayarlar, puan tablosu, jenerik), zorluk, kayıt ve CONTINUE, görev başlıkları ve portreli konuşmalar.
-Kalan plan: 10 denge, zorluk ve bütün bölümlerin bot testi. Her aşamadan sonra kullanıcı onayı.
+Aşama 10: bölüm botu 8 bölümü 3 zorlukta bitirir; bulunan donma hataları düzeltildi, patronlar dengelendi (aşağıda "Denge"). Sırada Vercel linki.
 Vercel linki en sonda konuşulacak.
 Kullanıcı kararı (2026-12-20): tür örneği videosundan şu mekanik fikirlerin hepsi alınacak (bölüm, hikâye ve görünüş kopyalanmadan):
 katlı bölümler (merdiven, balkon, platform), tehlikeler (çukur/su, diken, dişli, kapanan kapı, hareketli platform), hareketli sahneler
@@ -44,7 +44,7 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 | `js/konusma.js` | Görev hedefleri, bölüm başı ve final konuşmaları; portreli konuşma kutusu (`Konusma`) |
 | `js/menu.js` | Ana menü, karakter, zorluk, bölüm seçimi, ayarlar, kontroller, puan tablosu, isim girişi, konuşma ve jenerik ekranları (`Menu`); oyun.js bu ekranları `Menu.EKRAN` ile çağırır |
 | `js/oyun.js` | Durum makinesi ve çizim sırası (`Oyun`) |
-| `tests/calistir.sh`, `tests/test.js`, `tests/dusman-test.js` | Başsız Edge testi, bot oyuncu, ekran görüntüsü; düşman ve patron dengesi |
+| `tests/calistir.sh`, `tests/test.js`, `tests/dusman-test.js`, `tests/bolum-bot.js` | Başsız Edge testi, bot oyuncu, ekran görüntüsü; düşman ve patron dengesi; 8 bölümü 3 zorlukta oynayan bot |
 
 ## Kurallar
 
@@ -60,7 +60,11 @@ ve görev başlıkları, güçlenerek dönen patron türü + hızlı gölge dü�
 `bash tests/calistir.sh test`: çıktıyı oku; `HATA` satırı olmamalı, sonda `SONUÇ: GEÇTİ`. Bot 1. bölümü oynar (süre, ölüm, puan yazar).
 Görüntü: `bash tests/calistir.sh shot-baslik shot-oyna shot-kalabalik shot-tut shot-ozel shot-patron`;
 Bölümler: `shot-b2 shot-b2t shot-b3 shot-b4 shot-b5 shot-b5g shot-b6 shot-b6a shot-b7 shot-b8 shot-final`.
-Denge: `TEST_JS=tests/dusman-test.js bash tests/calistir.sh test` (tohumlu; bot her türe ve patrona karşı tek dövüşür, süre ve aldığı hasarı yazar).
+Denge: `TEST_JS=tests/dusman-test.js bash tests/calistir.sh test` (bot her türe ve patrona karşı tek dövüşür; her dövüş 3 ayrı tohumla, ortalama ve en kötü süre/hasar).
+Hasar kaynağı: `TEST_JS=tests/dusman-test.js TEST_ARG=iz=kane bash tests/calistir.sh test` (hangi hamle kaç kez vurdu, düşmana giden vuruşların sonucu).
+Bölüm botu: `TEST_JS=tests/bolum-bot.js TEST_ARG="z=0" bash tests/calistir.sh test` (z: 0 EASY, 1 NORMAL, 2 HARD; b=1,2 bölüm seçer; s=1 başka tohum; iz=1 saniye saniye iz).
+Bot çukur, blok ve tehlikeyi derinlik şeridiyle dolaşır, kasayı tekmeyle kırar, canı azalınca yiyecek alır, yüksekteki düşmana zıplar; süre, ölüm ve ölüm yerlerini yazar.
+Bot takılırsa çıktıdaki "kaldığı yer" düşmanların durumunu da yazar: önce oyunda donan düşman var mı diye bakın (aşama 10 hataları böyle bulundu).
 Müzik ölçümü (ses kartı gerekmez; sonuç konsolda): `TEST_JS=tests/muzik-olc.js bash tests/calistir.sh shot-x`, sonra
 `msedge --headless=new --enable-logging=stderr --v=0 "file:///<TEST_OUT>/test.html#x"` çıktısında `MZ` satırları (tepe, ortalama, saniye saniye düzey).
 Efekt görüntüleri: `shot-yagmur shot-ko shot-hits`.
@@ -90,3 +94,12 @@ Bölüm bitince sonraki bölüm açılır ve CONTINUE oraya yazılır; oyun biti
 8. bölümden sonra: final konuşması → THE END → jenerik → puan tablosu. Duraklat: RESUME / QUIT TO MENU.
 Alıştırma: 1. bölüm sokağı, süre ve dalga yok, can tükenmez; Enter sıradaki düşman türünü getirir (`Oyun.egitimBaslat`).
 Ayarlar: zorluk, müzik ve efekt sesi (0-10), kan, kontroller, kaydı silme (iki basış).
+
+## Denge (aşama 10)
+
+Zorluk tablosu `Kayit.ZORLUK`: hak, alınan/verilen hasar, aynı anda saldıran, düşman hızı, bekleme ve bölüm süresi çarpanı (`sure`: EASY 1,1, HARD 1,12).
+Düşman türüne özel hasar çarpanı: `Dusman.TIP[ad].hasarCarp` (`Savas` `hasarAl`). DOPPEL oyuncunun hızlı hamlelerini kullanır: serilerin yarısında kısa hazırlık
+(`dHazir`), hep sonda nefes (`dNefes`); KANE ve öfkeli DASH serilerinden sonra da `dNefes` gelir (karşılık fırsatı). Öfke türevi (`ofkeli`): hasar x1,15, süre x0,92.
+Bot ölümü hedefi (99 hakla, zayıf bot): EASY en çok 6, NORMAL 10, HARD 14; süre hiçbir zorlukta bitmemeli. Değişiklikten sonra üç zorluğu ve `s=1` ile başka tohumu çalıştırın.
+Aşama 10'da bulunan hatalar (testleri `hataTestleri`): zemine 0,01 yakın aşağı hızla kalan düşen düşman donuyordu; kenara dayanan çukur z = 0 şeridini kapsamıyordu;
+düşman çukur kıyısında iki eksende birden durup takılıyordu; düşen düşman derinlikte kayıyordu.

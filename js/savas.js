@@ -106,7 +106,10 @@
       if (Ar.zemin(nx, this.z) > tepe) { nx = this.x; this.engelYuksek = true; }
       if (Ar.zemin(nx, nz) > tepe) { nz = this.z; this.engelYuksek = true; }
       // Düşman yürürken çukura kendiliğinden girmez
-      if (this.takim === "dusman" && (this.durum === "yuru" || this.durum === "bekle") && Ar.cukurMu(nx, nz) && !Ar.cukurMu(this.x, this.z)) { nx = this.x; nz = this.z; }
+      // Kenar boyunca kayar: yalnız çukura giren eksen durur (yoksa çukur kıyısında takılı kalır)
+      if (this.takim === "dusman" && (this.durum === "yuru" || this.durum === "bekle") && Ar.cukurMu(nx, nz) && !Ar.cukurMu(this.x, this.z)) {
+        if (!Ar.cukurMu(nx, this.z)) nz = this.z; else if (!Ar.cukurMu(this.x, nz)) nx = this.x; else { nx = this.x; nz = this.z; }
+      }
     }
     this.x = nx; this.z = nz;
     var f = Ar ? Ar.zemin(this.x, this.z) : 0;
@@ -114,7 +117,11 @@
     if (this.y > f + 0.01 || this.vy > 0) {
       this.vy -= G * dt; this.y += this.vy * dt;
       if (this.y <= f) { var v = this.vy; this.y = f; this.vy = 0; this.indi(v); }
-    } else if (this.y < f) this.y = f;
+    } else {
+      if (this.y < f) this.y = f;
+      // Zeminin 0,01 içinde aşağı hızla kalan (blok kenarı) havada sayılmaz: iner, yoksa "dus" durumunda donar
+      if (this.vy < 0) { var v2 = this.vy; this.y = f; this.vy = 0; this.indi(v2); }
+    }
     if (this.y < -45 && !this.dustu) { this.dustu = true; this.cukuraDustu(); }
     // Yerde sürtünme (yürüme dışındaki durumlarda)
     if (this.yerdeMi() && this.durum !== "yuru" && this.durum !== "kos" && this.durum !== "saldiri") this.vx -= this.vx * Math.min(1, dt * 10);
@@ -295,7 +302,8 @@
       return "blok";
     }
     this.sonVuran = s;
-    var c = this.takim === "oyuncu" ? Z.alinan : Z.verilen;
+    // hasarCarp: vuranın türüne özel (DOPPEL oyuncunun güçlü hamlelerini kullanır)
+    var c = (this.takim === "oyuncu" ? Z.alinan : Z.verilen) * (s && s.T && s.T.hasarCarp || 1);
     this.can = Math.max(0, this.can - Math.round(h.hasar * c));
     this.beyaz = 0.08; this.kombo++; this.komboT = 0.9;
     var agir = !!(h.agir || h.dusur), x = this.x - yonV * 5, y = this.y + (h.anim && h.anim.indexOf("tekme") >= 0 ? 24 : 32) * (this.olcek || 1);
@@ -328,7 +336,7 @@
     if (this.tutulan) this.birak(false);
     if (window.Esyalar) Esyalar.dusur(this);
     this.durumAyarla("dus", "dus");
-    this.vy = 120 + 40 * guc; this.vx = yonV * 62 * guc; this.yon = -yonV;
+    this.vy = 120 + 40 * guc; this.vx = yonV * 62 * guc; this.vz = 0; this.yon = -yonV;
     this.y = Math.max(this.y, (this.zemin || 0) + 1); this.kombo = 0; this.sekti = false;
   };
 

@@ -23,7 +23,8 @@
   O.bolumBaslat = function (no, oyuncular) {
     var v = Bolumler.LISTE[no - 1];
     O.bolum = new Bolumler.Bolum(no);
-    O.sure = v.sure; O.kayip = 0; O.koYazi = 0; O.bolumSaat = 0; O.zafer = false; O.bitisT = 0; O.perde = 0;
+    // Süre zorluğa göre (HARD: düşman canı fazla, süre biraz uzun)
+    O.sure = Math.round(v.sure * (window.Kayit && !O.egitim ? Kayit.zorluk().sure || 1 : 1)); O.kayip = 0; O.koYazi = 0; O.bolumSaat = 0; O.zafer = false; O.bitisT = 0; O.perde = 0;
     O.oyuncular = oyuncular;
     oyunculariYerlestir();
   };

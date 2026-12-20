@@ -132,17 +132,17 @@
   }
   function serbestHedef(p) { return p.serbest() && !p.tutan; }
 
-  // Öfke türevi: hasar x1.3, süreler x0.85 (ikizlerden biri düşünce)
+  // Öfke türevi: hasar x1.15, süreler x0.92 (ikizlerden biri düşünce)
   function ofkeli(ad) {
     var n = ad + "_O";
     if (!H[n] && H[ad]) {
       var h = H[ad], o = {}, k;
       for (k in h) o[k] = h[k];
-      o.hasar = Math.round((h.hasar || 0) * 1.3); o.sure = h.sure * 0.85;
-      if (h.aktif) o.aktif = [h.aktif[0] * 0.85, h.aktif[1] * 0.85];
-      if (h.ileriSure) o.ileriSure = h.ileriSure * 0.85;
-      if (h.etki) o.etki = h.etki * 0.85;
-      if (h.iptal) o.iptal = h.iptal * 0.85;
+      o.hasar = Math.round((h.hasar || 0) * 1.15); o.sure = h.sure * 0.92;
+      if (h.aktif) o.aktif = [h.aktif[0] * 0.92, h.aktif[1] * 0.92];
+      if (h.ileriSure) o.ileriSure = h.ileriSure * 0.92;
+      if (h.etki) o.etki = h.etki * 0.92;
+      if (h.iptal) o.iptal = h.iptal * 0.92;
       H[n] = o;
     }
     return n;
@@ -397,6 +397,9 @@
     vDon: { anim: "donTekme", sure: 0.62, aktif: [0.15, 0.45], etraf: true, menzil: 32, dz: 10, hasar: 8, dusur: 1, ses: "agir", agir: true },
     vTakla: { anim: "taklaTekme", sure: 0.72, aktif: [0.18, 0.5], menzil: 28, hasar: 9, dusur: 1.2, ileri: 120, ileriSure: 0.5, vy: 190, ses: "agir", agir: true },
     vNefes: { anim: "hazir", sure: 0.75, etki: 0.74, fn: hic },
+    // DOPPEL: seri öncesi hazırlık ve seri sonu nefes
+    dHazir: { anim: "hazir", sure: 0.14, etki: 0.13, fn: hic },
+    dNefes: { anim: "hazir", sure: 0.4, etki: 0.39, fn: hic },
     vKarsi: { anim: "tekme2", sure: 0.42, aktif: [0.08, 0.2], menzil: 33, hasar: 7, dusur: 1, ileri: 50, ses: "agir", agir: true },
     // BRUTUS
     brFirlat: { anim: "firlat", sure: 0.5, tutma: true, etki: 0.26, hasar: 12, savurSes: "firlat" },
@@ -932,7 +935,7 @@
     }
   }
   T.twinA = {
-    isim: "DUKE", unvan: "THE TWINS", patron: true, can: 200, hiz: 40, puan: 15000, olcek: 1.3, kalin: 1.6, gen: 24, menzil: 32,
+    isim: "DUKE", unvan: "THE TWINS", patron: true, can: 180, hiz: 40, puan: 15000, olcek: 1.3, kalin: 1.6, gen: 24, menzil: 32,
     saldirgan: 0.7, kacar: 0.1, blok: 0.3, tutar: 0.35, zirh: true, sersemCarp: 0.6, tutulamaz: true,
     hareketler: ["bYumruk", "bSavur"],
     gor: { ten: "#c88a60", sac: "#1a1a1a", sacTip: "kel", sakal: "#7a3a1a", bant: "#ffd23f", ust: "#24402c", ic: "#ffd23f", kol: "yok", alt: "#2a2a30", ayak: "#3a2a1a", kemer: "#ffd23f" },
@@ -940,7 +943,7 @@
     guncelle: ikizGuncelle
   };
   T.twinB = {
-    isim: "DASH", unvan: "THE TWINS", patron: true, can: 165, hiz: 84, puan: 15000, gen: 16, menzil: 28, izRenk: "#ffd23f",
+    isim: "DASH", unvan: "THE TWINS", patron: true, can: 150, hiz: 84, puan: 15000, gen: 16, menzil: 28, izRenk: "#ffd23f",
     saldirgan: 0.8, kacar: 0.3,
     gor: { ten: "#c88a60", sac: "#7a3a1a", sacTip: "sivri", bant: "#ffd23f", ust: "#e8e8e0", desen: "#24402c", kol: "yok", alt: "#24402c", ayak: "#ffd23f", kemer: "#ffd23f" },
     kontrol: function (dt, ol) {
@@ -958,10 +961,10 @@
         } else if (e.mod === "hucum") {
           yuru(e, c.p.x + c.yan * 75, c.p.z, e.T.hiz); yonel(e, c.p);
           if (c.adz < 4 && c.adx > 55 && c.adx < 95) ata(e, [O("dHizli")], r(0.8, 1.2), c.p);
-        } else if (yaklas(e, c, 26) || (c.adx < 30 && c.adz < 4)) ata(e, e.yalniz ? [O("vTekme"), O("vTekme"), O("vTekme2")] : [O("vTekme"), O("vTekme2")], r(0.8, 1.2), c.p);
+        } else if (yaklas(e, c, 26) || (c.adx < 30 && c.adz < 4)) ata(e, (e.yalniz ? [O("vTekme"), O("vTekme"), O("vTekme2")] : [O("vTekme"), O("vTekme2")]).concat(["dNefes"]), r(0.8, 1.2), c.p); // seri sonu nefes
         return true;
       }
-      cevrele(e, c, dt, 100, 60, 0.85);
+      cevrele(e, c, dt, e.yalniz ? 80 : 100, e.yalniz ? 50 : 60, 0.85); // yalnız kalınca daha yakında döner
       if (e.cd <= 0 && c.musait && jeton(e)) { var q = Math.random(); e.mod = q < 0.35 ? "ucan" : q < 0.55 ? "hucum" : "yakin"; }
       return true;
     },
@@ -972,7 +975,7 @@
   // %60: baston ve paltoyu atar ("ENOUGH GAMES!"): çok hızlı seriler, hücum, havadakine aparkat.
   // %25: çaresiz ("NO MORE MERCY!"): şimşek seri ve uyarılı, dokunulmaz atılışlar; ardından yorulur (cezalandırma anı)
   T.kane = {
-    isim: "VICTOR KANE", unvan: "LEADER OF THE BLACK COBRA", patron: true, can: 320, hiz: 56, puan: 50000, olcek: 1.12, kalin: 1.1, gen: 18, menzil: 40,
+    isim: "VICTOR KANE", unvan: "LEADER OF THE BLACK COBRA", patron: true, can: 240, hiz: 56, puan: 50000, olcek: 1.12, kalin: 1.1, gen: 18, menzil: 40,
     saldirgan: 0.8, kacar: 0.2, izRenk: "#ffe14d",
     gor: { ten: "#d8a882", sac: "#c8c8d4", sacTip: "kisa", sakal: "#9a9aa8", ust: "#3b1020", ic: "#e8e0d0", kol: "uzun", alt: "#1a1420", ayak: "#0c0c0c", kemer: "#c8a040", eldiven: "#f0f0f0" },
     gor2: { ten: "#d8a882", sac: "#c8c8d4", sacTip: "kisa", sakal: "#9a9aa8", ust: "#141018", ic: "#8a1020", kol: "yok", alt: "#1a1420", ayak: "#0c0c0c", kemer: "#c8a040", eldiven: "#e8e0d0" },
@@ -1007,7 +1010,7 @@
         } else if (yaklas(e, c, 24) || (c.adx < 28 && c.adz < 4)) {
           var l = e.faz === 3 ? ["kpYumruk", "kpYumruk2", "kpTekme", "kpYumruk", "kpTekme2"]
             : sec([["kpYumruk", "kpYumruk2", "kpTekme2"], ["kpTekme", "kpAparkat"], ["kpYumruk", "kpTekme", "kpTekme2"]]);
-          ata(e, l, r(0.8, 1.2), c.p);
+          ata(e, l.concat(["dNefes"]), r(0.8, 1.2), c.p); // seri sonu nefes: karşılık fırsatı
         }
         return true;
       }
@@ -1061,7 +1064,7 @@
   var STIL = { yumruk1: "yumruk", yumruk2: "yumruk", yumruk3: "yumruk", arkaDirsek: "yumruk", kosuOmuz: "yumruk",
     tekme1: "tekme", tekme2: "tekme", ejder: "tekme", arkaTekme: "tekme", kosuTekme: "tekme", havaTekme: "hava", havaArka: "hava", ozel: "ozel" };
   T.doppel = {
-    isim: "DOPPEL", unvan: "YOUR OWN SHADOW", patron: true, can: 150, hiz: 66, puan: 20000, menzil: 26, gen: 16, izRenk: "#ff5cf0",
+    isim: "DOPPEL", unvan: "YOUR OWN SHADOW", patron: true, can: 150, hasarCarp: 0.9, hiz: 66, puan: 20000, menzil: 26, gen: 16, izRenk: "#ff5cf0",
     saldirgan: 0.8, kacar: 0.3,
     gor: { ten: "#5a2a6a", sac: "#1a0c24", sacTip: "sivri", ust: "#2a1438", kol: "uzun", alt: "#1a0c24", ayak: "#3a1a4a", kemer: "#0c0612" },
     kurulum: function () {
@@ -1075,7 +1078,7 @@
       if (typeof c !== "object") return c;
       e.ozelT -= dt;
       // Arkasında kalan oyuncuya dönmeden arka tekme
-      if (c.adx < 30 && c.adz < 5 && (c.p.x - e.x) * e.yon < 0 && c.musait && Math.random() < 0.5) { ata(e, [{ ad: "arkaTekme" }], r(0.6, 1), c.p); say(e, "arka"); return true; }
+      if (e.cd <= 0 && c.adx < 30 && c.adz < 5 && (c.p.x - e.x) * e.yon < 0 && c.musait && Math.random() < 0.08) { ata(e, [{ ad: "arkaTekme" }], r(0.9, 1.4), c.p); say(e, "arka"); return true; }
       // Sıkışınca özel (bedelsiz)
       if (e.ozelT <= 0 && c.adx < 34 && c.adz < 10 && (e.vurulSay >= 3 || Math.random() < 0.004)) { e.ozelT = 9; e.vurulSay = 0; ata(e, ["dOzel"], 1, c.p); say(e, "ozel"); return true; }
       if (e.niyet === "saldir") {
@@ -1087,8 +1090,10 @@
             say(e, "hava");
           }
         } else if (yaklas(e, c, 22) || (c.adx < 26 && c.adz < 4)) {
-          ata(e, e.mod === "tekme" ? sec([["tekme1", "tekme2"], ["tekme1", "yumruk1", "tekme2"]])
-            : sec([["yumruk1", "yumruk2", "yumruk3", "ejder"], ["yumruk1", "yumruk2", "tekme2"], ["yumruk1", "yumruk2"]]), r(0.9, 1.5), c.p);
+          // Oyuncunun hızlı hamleleri: serilerin yarısında önce kısa hazırlık (görülebilsin), hep sonda nefes (karşılık verilebilsin)
+          var seri = e.mod === "tekme" ? sec([["tekme1", "tekme2"], ["tekme1", "yumruk1", "tekme2"]])
+            : sec([["yumruk1", "yumruk2", "yumruk3", "ejder"], ["yumruk1", "yumruk2", "tekme2"], ["yumruk1", "yumruk2"]]);
+          ata(e, (Math.random() < 0.5 ? ["dHazir"] : []).concat(seri, ["dNefes"]), r(0.9, 1.5), c.p);
         }
         return true;
       }

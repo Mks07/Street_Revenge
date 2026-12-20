@@ -15,7 +15,8 @@
       k = k || {};
       A.stil = k.stil || { ust: "#5a5670", on: "#3a364c", kenar: "#14101e", desen: "#6c6884" };
       A.bloklar = (k.bloklar || []).map(function (b) { return { x0: b[0], x1: b[1], z0: b[2], z1: b[3], h: b[4] }; });
-      A.cukurlar = (k.cukurlar || []).map(function (c) { return { x0: c[0], x1: c[1], z0: c[2], z1: c[3], su: !!c[4] }; });
+      // Ön ya da arka kenara dayanan çukur kenar şeridini de kapsar (z = 0 ya da ZM çukurun dışında kalmasın)
+      A.cukurlar = (k.cukurlar || []).map(function (c) { return { x0: c[0], x1: c[1], z0: c[2] <= 0 ? -1 : c[2], z1: c[3] >= D.ZM ? D.ZM + 1 : c[3], su: !!c[4] }; });
       A.merdivenler = (k.merdivenler || []).map(function (m) {
         var b = A.bloklar[m[1]];
         return { x: m[0], b: b };
@@ -76,7 +77,7 @@
     // Zemin üstü: çukurlar ve zemindeki tehlikeler (dövüşçülerden önce)
     zeminCiz: function (c) {
       A.cukurlar.forEach(function (cu) {
-        var x0 = D.ex(cu.x0), x1 = D.ex(cu.x1), y0 = D.ey(cu.z0, 0), y1 = D.ey(cu.z1, 0);
+        var x0 = D.ex(cu.x0), x1 = D.ex(cu.x1), y0 = D.ey(Math.max(0, cu.z0), 0), y1 = D.ey(Math.min(D.ZM, cu.z1), 0);
         if (x1 < 0 || x0 > W) return;
         if (cu.su) {
           P.kutu(c, x0, y0, x1 - x0, y1 - y0, "#0d2a4a");
